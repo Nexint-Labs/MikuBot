@@ -1,4 +1,4 @@
-const { version, versionID, botChannel } = require('../../config.js');
+const { version, versionID, botChannel, mikuVer, mikuChannel } = require('../../config.js');
 const { latestVersion } = require('../../index.js');
 
 const Sequelize = require('sequelize');
@@ -54,7 +54,8 @@ module.exports = {
                     case "v":
                     case 'version':
                         console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Printing the version`);
-                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${version} (Version ID: ${versionID}) / Latest version ID: ${latestVersion}.`);
+                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] MikuBot Version: ${mikuVer}.`);
+                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] OpenBot Version: ${version} (Version ID: ${versionID}) / Latest version ID: ${latestVersion}.`);
                         if (latestVersion > versionID) {
                             console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${latestVersion - versionID} commits behind.`);
                         } else if (latestVersion == 0) {
@@ -69,7 +70,8 @@ module.exports = {
                     case "b":
                     case 'build':
                         console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Printing the build!`);
-                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] v${version}-${botChannel}.`);
+                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] MikuBot v${mikuVer}-${mikuChannel}.`);
+                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] OpenBot v${version}-${botChannel}.`);
                         console.log("[" + DateFormatter.format(Date.now()) + '] [INFO]', '\x1b[36m--------------------- Nex 2025 ---------------------\x1b[0m');
                         break;
                     default:

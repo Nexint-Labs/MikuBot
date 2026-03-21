@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
-
+const { embed } = require('../../functions/embed.js');
 const Sequelize = require('sequelize');
 
 const fundb = new Sequelize('database', 'user', 'password', {
@@ -31,13 +31,13 @@ module.exports = {
 					{ name: 'No', value: 'false' },
 				)),
 	async execute(interaction) {
-		// interaction.user is the object representing the User who ran the command
-		// interaction.member is the GuildMember object, which represents the user in the specific guild
+
+		// Notify Toggle
 		await interaction.deferReply({
 			flags: MessageFlags.Ephemeral,
 		});
-		let msg;
-		switch (interaction.options.getString("opt-out")) {
+		let msg = "";
+		switch (interaction.options.getString("disable")) {
 			case "true":
 				try {
 					await notify.create({
@@ -61,9 +61,11 @@ module.exports = {
 				msg = 'You have opted into notifications.'
 				break;
 		}
-		await interaction.editReply({
-			content: msg,
+		msg = await embed("Notify", msg, null, null);
+        await interaction.editReply({
+            embeds: [msg],
 			flags: MessageFlags.Ephemeral
-		});
+        });
+        return;
 	},
 };

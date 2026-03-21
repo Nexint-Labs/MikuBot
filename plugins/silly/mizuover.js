@@ -1,5 +1,6 @@
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
+const { embed } = require('../../functions/embed.js');
 
 module.exports = {
 	cooldown: 5,
@@ -13,9 +14,10 @@ module.exports = {
 		// Add to analytics
 		addCommandsUsed(interaction.user);
 
-		// Reply
-		await interaction.reply({
-			content: "It's so mizuover. **1003.**\n\nAkiyama Mizuki (暁山 瑞希) is a second year student at Kamiyama High School. They are the animator of the online music circle 25-ji, Nightcord de., going by the alias \"Amia\".\n-# This is a silly command, and will be toggleable shortly."
-		});
+		// Send reply
+        const embeds = await embed("It's so mizuover. **1003.**", "Akiyama Mizuki (暁山 瑞希) is a second year student at Kamiyama High School. They are the animator of the online music circle 25-ji, Nightcord de., going by the alias \"Amia\".\n-# This is a silly command, and will be toggleable shortly.", "https://projectsekai.fandom.com/wiki/Akiyama_Mizuki", null)
+        await interaction.reply({
+            embeds: [embeds]
+        });
 	},
 };

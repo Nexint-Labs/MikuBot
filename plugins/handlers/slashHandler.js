@@ -1,10 +1,11 @@
 const { Collection, Events, MessageFlags } = require('discord.js');
+const { embed } = require('../../functions/embed.js');
 const { client } = require('../../bot.js');
 
 module.exports = {
-    async execute() {
-        client.on(Events.InteractionCreate, async interaction => {
-			if (!interaction.isChatInputCommand()) return;
+	async execute() {
+		client.on(Events.InteractionCreate, async interaction => {
+			if (!interaction.isChatInputCommand() && !interaction.isContextMenuCommand()) return;
 			const command = client.commands.get(interaction.commandName);
 
 			if (!command) {
@@ -39,19 +40,19 @@ module.exports = {
 				await command.execute(interaction);
 			} catch (error) {
 				try {
-
+					let userEmbed = await embed("Error", "Something went wrong while trying to process a command! Please check the console logs.\nError: " + error, null, null);
 					if (interaction.replied || interaction.deferred) {
-						await interaction.followUp({ content: 'There was an error while executing this command! Please check the console logs.', flags: MessageFlags.Ephemeral });
+						await interaction.followUp({ embeds: [userEmbed], flags: MessageFlags.Ephemeral });
 					} else {
-						await interaction.reply({ content: 'There was an error while executing this command! Please check the console logs.', flags: MessageFlags.Ephemeral });
+						await interaction.reply({ embeds: [userEmbed], flags: MessageFlags.Ephemeral });
 					}
 					console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An error happened while processing a command!`);
 					console.error(error);
 				}
 				catch (error) {
-					throw(error);
+					throw (error);
 				}
 			}
 		});
-    }
+	}
 }

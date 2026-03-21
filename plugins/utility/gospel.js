@@ -1,5 +1,5 @@
-const { InteractionContextType, SlashCommandBuilder, PermissionFlagsBits, PermissionsBitField, MessageFlags } = require('discord.js');
-const { devID } = require('../../config.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { embed } = require('../../functions/embed.js');
 
 module.exports = {
     cooldown: 5,
@@ -9,10 +9,11 @@ module.exports = {
 	    .setIntegrationTypes([0,1])
 	    .setContexts([0,1,2]),
     async execute(interaction) {
-        // interaction.user is the object representing the User who ran the command
-        // interaction.member is the GuildMember object, which represents the user in the specific guild
+        
+        // Gospel message
+		let msg = await embed("Gospel", "Check out the Christian Gospel here! https://the-gospel.xyz", null, null);
         await interaction.reply({
-            content: "Check out the Christian Gospel here! https://the-gospel.xyz",
+            embeds: [msg],
 			flags: MessageFlags.Ephemeral
         });
         return;

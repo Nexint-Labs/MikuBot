@@ -87,11 +87,41 @@ module.exports = {
                 type: Sequelize.INTEGER,
             }
         });
+        const items = currency.define('items', {
+            userId: {
+                type: Sequelize.STRING,
+            },
+            name: {
+                type: Sequelize.STRING,
+            },
+            value: {
+                type: Sequelize.DOUBLE,
+            },
+        });
+        const multi = currency.define('multi', {
+            userId: {
+                type: Sequelize.STRING,
+            },
+            name: {
+                type: Sequelize.STRING,
+            },
+            value: {
+                type: Sequelize.DOUBLE,
+            },
+            multi: {
+                type: Sequelize.DOUBLE,
+            },
+            expire: {
+                type: Sequelize.DOUBLE,
+            },
+        });
 
         work.sync();
         balance.sync();
         bank.sync();
         miscinfo.sync();
+        items.sync();
+        multi.sync();
         console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Currency DBs loaded!`);
     }
 }

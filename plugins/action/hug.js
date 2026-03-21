@@ -6,6 +6,7 @@ const { searchGif } = require('../../functions/gifs.js');
 const { embed } = require('../../functions/embed.js');
 const { optOutChk } = require('../../functions/optOut.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
+const { expGain } = require('../../functions/currency.js');
 
 const sequelize = new Sequelize('database', 'user', 'password', {
 	host: 'localhost',
@@ -30,11 +31,11 @@ const optOut = sequelize.define('optout', {
 	}
 });
 
-const pat = fundb.define('pat', {
+const hugs = fundb.define('hugs', {
 	userId: {
 		type: Sequelize.STRING,
 	},
-	pattedId: {
+	huggedId: {
 		type: Sequelize.STRING,
 	},
 	value: {
@@ -45,19 +46,19 @@ const pat = fundb.define('pat', {
 module.exports = {
 	cooldown: 5,
 	data: new SlashCommandBuilder()
-		.setName('pat')
-		.setDescription('Pat someone!')
+		.setName('hug')
+		.setDescription('Hugs someone!')
 		.addUserOption(option =>
 			option
 				.setName('user')
 				.setRequired(true)
-				.setDescription('The person to pat.'))
+				.setDescription('The person to hug.'))
 		.addBooleanOption(option =>
 			option
 				.setName('notify')
 				.setDescription('Whether or not to notify the person. Defaults to false.'))
-        .setIntegrationTypes([0, 1])
-        .setContexts([0, 1, 2]),
+		.setIntegrationTypes([0, 1])
+		.setContexts([0, 1, 2]),
 	async execute(interaction) {
 		// Check for klipy key
 		if (klipyKey == "") {
@@ -74,50 +75,54 @@ module.exports = {
 		// Add to analytics
 		addCommandsUsed(interaction.user);
 
-		// Search for gif
-		const results = await searchGif("anime pat")
-		let findpat;
+        // Level Gain (50/50)
+        if(interaction.guild != null && Math.random() > 0.5){
+            await expGain(interaction.user);
+        }
 
-		// What should the description be?
+		// Search for gif
+		const results = await searchGif("anime hug")
+		let findHugs;
+
+		// Description?
 		let description = `One of you has opted out of data collection.\n-# Via Klipy API.`;
 		if (!optedOut) {
-			findpat = await pat.findOne({
+			findHugs = await hugs.findOne({
 				where: {
 					userId: interaction.user.id,
-					pattedId: interaction.options.getUser("user").id
+					huggedId: interaction.options.getUser("user").id
 				}
 			});
-
-			if (findpat === null) {
-				await pat.create({
+			if (findHugs === null) {
+				await hugs.create({
 					userId: interaction.user.id,
-					pattedId: interaction.options.getUser("user").id,
+					huggedId: interaction.options.getUser("user").id,
 					value: 1
 				});
-				findpat = await pat.findOne({
+				findHugs = await hugs.findOne({
 					where: {
 						userId: interaction.user.id,
-						pattedId: interaction.options.getUser("user").id
+						huggedId: interaction.options.getUser("user").id
 					}
 				});
 			} else {
-				findpat.value += 1;
-				await findpat.save();
+				findHugs.value += 1;
+				await findHugs.save();
 			}
-			description = `${interaction.user.displayName} has patted ${interaction.options.getUser("user").displayName} ${findpat.value} time(s)! ⸜(｡˃ ᵕ ˂ )⸝♡\n-# Via Klipy API.`;
+			description = `${interaction.user.displayName} has hugged ${interaction.options.getUser("user").displayName} ${findHugs.value} time(s)! \`(*>﹏<*)′\n-# Via Klipy API.`;
 		}
 
 		// Title?
-		let title = `${interaction.user.displayName} pats ${interaction.options.getUser("user").displayName}! ⸜(｡˃ ᵕ ˂ )⸝♡`;
+		let title = `${interaction.user.displayName} hugs ${interaction.options.getUser("user").displayName} platonically! \`(*>﹏<*)′`;
 
 		// Send Embed!
-		const patEmbed = await embed(title, description, results.url, results.shortURL)
+		const hugEmbed = await embed(title, description, results.url, results.shortURL)
 		const embedMessage = await interaction.reply({
-			embeds: [patEmbed], withResponse: true
+			embeds: [hugEmbed], withResponse: true
 		});
 
 		// DM Notify
-		let notifdesc = `${interaction.user.displayName} patted you in the channel ${embedMessage.resource.message.url}!`;
+		let notifdesc = `${interaction.user.displayName} hugged you platonically in the channel ${embedMessage.resource.message.url}!`;
 		let notify = interaction.options.getBoolean("notify");
 		if (notify == null) {
 			notify = false;

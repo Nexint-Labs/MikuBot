@@ -78,6 +78,9 @@ if (verbose) {
 	console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Loading startup files and functions.`);
 }
 
+// Discord bot code (manager)
+// These lines of code dictate how the bot works.
+
 // Load constants and required files.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -85,7 +88,7 @@ const readline = require('node:readline');
 const { REST, Routes } = require('discord.js');
 const { spawn } = require('child_process');
 const { Client, Collection, Events, ActivityType } = require('discord.js');
-const { clientId, token, version, intents, partials, logFormat, versionID, botActivity, botStatus, botURL, botType, fileCount } = require('./config.js');
+const { clientId, token, version, intents, partials, logFormat, versionID, botActivity, botStatus, botURL, botType, fileCount, botName } = require('./config.js');
 const fetch = (url, init) => import('node-fetch').then(module => module.default(url, init));
 
 // Create files if they don't exist.
@@ -209,6 +212,36 @@ const exitHandler = async function () {
 }
 console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Loading console commands...');
 
+// Web server code (uses expressJS)
+// This part of code makes sure that the backend website works.
+
+// Import expressJS
+const express = require('express')
+const app = express()
+const { port } = require('./config.js');
+
+// Backend #1 (describe whats going on)
+app.get('/', (req, res) => {
+	res.json({
+		name: "Backend",
+		description: "This is the backend for MikuBot.",
+		content: null,
+		refreshDate: Date.now(),
+	})
+})
+app.get('/status', (req, res) => {
+	res.json({
+		name: "Status",
+		description: "The status page of Mikubot.",
+		content: {
+			// 0 means offline, 1 means online
+			status: 1,
+
+		},
+		refreshDate: Date.now(),
+	})
+})
+
 // Main function!
 const main = async () => {
 	// Loader code for the main server instance.
@@ -217,15 +250,22 @@ const main = async () => {
 		console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Making exports available.');
 	}
 
+	// Hosts the server
+	const server = app.listen(port, () => {
+		console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${botName} listening on port ${port}`)
+	})
+
 	// Export some of the constants and functions that may be needed by other files.
 	// This acts as an endpoint for other plugins to use.
 	// Will be added onto more as time goes on. Endpoint APIs will most likely not be deleted unless a major revision is in order.
 	module.exports = {
+		server: server,
 		helpMenu: helpMenu,
 		readline: rl,
 		spawn: spawn,
 		exitHandler,
 		chatLog: chatLog,
+		latestVersion: latestVersion,
 	}
 
 	// More constants that may depend on folders existing.
@@ -410,7 +450,3 @@ const autoUpdateCheck = async () => {
 		}
 	}
 }
-
-
-
-

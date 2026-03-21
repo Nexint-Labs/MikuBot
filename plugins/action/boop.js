@@ -6,14 +6,7 @@ const { searchGif } = require('../../functions/gifs.js');
 const { embed } = require('../../functions/embed.js');
 const { optOutChk } = require('../../functions/optOut.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
-
-const sequelize = new Sequelize('database', 'user', 'password', {
-	host: 'localhost',
-	dialect: 'sqlite',
-	logging: false,
-	// SQLite only
-	storage: 'database.sqlite',
-});
+const { expGain } = require('../../functions/currency.js');
 
 const fundb = new Sequelize('database', 'user', 'password', {
 	host: 'localhost',
@@ -23,18 +16,11 @@ const fundb = new Sequelize('database', 'user', 'password', {
 	storage: 'fundb.sqlite',
 });
 
-const optOut = sequelize.define('optout', {
-	author: {
-		type: Sequelize.STRING,
-		unique: true,
-	}
-});
-
-const hello = fundb.define('hello', {
+const boop = fundb.define('boop', {
 	userId: {
 		type: Sequelize.STRING,
 	},
-	helloId: {
+	boopId: {
 		type: Sequelize.STRING,
 	},
 	value: {
@@ -45,13 +31,13 @@ const hello = fundb.define('hello', {
 module.exports = {
 	cooldown: 5,
 	data: new SlashCommandBuilder()
-		.setName('wave')
-		.setDescription('Wave to someone!')
+		.setName('boop')
+		.setDescription('Boop someone!')
 		.addUserOption(option =>
 			option
 				.setName('user')
 				.setRequired(true)
-				.setDescription('The person to wave to.'))
+				.setDescription('The person to boop.'))
 		.addBooleanOption(option =>
 			option
 				.setName('notify')
@@ -63,7 +49,7 @@ module.exports = {
 		if (klipyKey == "") {
 			await interaction.reply({
 				content: "The bot owner didn't set up an API key for tenor.",
-				flags: MessageFlags.Ephemeral
+                flags: MessageFlags.Ephemeral
 			});
 			return;
 		}
@@ -74,49 +60,54 @@ module.exports = {
 		// Add to analytics
 		addCommandsUsed(interaction.user);
 
+        // Level Gain (50/50)
+        if(interaction.guild != null && Math.random() > 0.5){
+            await expGain(interaction.user);
+        }
+
 		// Search for gif
-		const results = await searchGif("anime wave");
-		let findhello;
+		const results = await searchGif("anime poke")
+		let findboop;
 
 		// Description?
 		let description = `One of you has opted out of data collection.\n-# Via Klipy API.`;
 		if (!optedOut) {
-			findhello = await hello.findOne({
+			findboop = await boop.findOne({
 				where: {
 					userId: interaction.user.id,
-					helloId: interaction.options.getUser("user").id
+					boopId: interaction.options.getUser("user").id
 				}
 			});
-			if (findhello === null) {
-				await hello.create({
+			if (findboop === null) {
+				await boop.create({
 					userId: interaction.user.id,
-					helloId: interaction.options.getUser("user").id,
+					boopId: interaction.options.getUser("user").id,
 					value: 1
 				});
-				findhello = await hello.findOne({
+				findboop = await boop.findOne({
 					where: {
 						userId: interaction.user.id,
-						helloId: interaction.options.getUser("user").id
+						boopId: interaction.options.getUser("user").id
 					}
 				});
 			} else {
-				findhello.value += 1;
-				await findhello.save();
+				findboop.value += 1;
+				await findboop.save();
 			}
-			description = `${interaction.user.displayName} has waved to ${interaction.options.getUser("user").displayName} ${findhello.value} time(s)! ○( ＾皿＾)っ\n-# Via Klipy API.`;
+			description = `${interaction.user.displayName} has booped ${interaction.options.getUser("user").displayName} ${findboop.value} time(s)! ༼ つ ◕_◕ ༽つ\n-# Via Klipy API.`;
 		}
 
 		// Title?
-		let title = `${interaction.user.displayName} waves to ${interaction.options.getUser("user").displayName}! ○( ＾皿＾)っ`;
+		let title = `${interaction.user.displayName} boops ${interaction.options.getUser("user").displayName}! ༼ つ ◕_◕ ༽つ`;
 
 		// Send Embed!
-		const helloEmbed = await embed(title, description, results.url, results.shortURL)
+        const boopEmbed = await embed(title, description, results.url, results.shortURL)
 		const embedMessage = await interaction.reply({
-			embeds: [helloEmbed], withResponse: true
+			embeds: [boopEmbed], withResponse: true
 		});
 
 		// DM Notify
-		let notifdesc = `${interaction.user.displayName} waved to you in the channel ${embedMessage.resource.message.url}!`;
+		let notifdesc = `${interaction.user.displayName} booped you in the channel ${embedMessage.resource.message.url}!`
 		let notify = interaction.options.getBoolean("notify");
 		if (notify == null) {
 			notify = false;

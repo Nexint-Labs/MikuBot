@@ -6,6 +6,7 @@ const { searchGif } = require('../../functions/gifs.js');
 const { embed } = require('../../functions/embed.js');
 const { optOutChk } = require('../../functions/optOut.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
+const { expGain } = require('../../functions/currency.js');
 
 const sequelize = new Sequelize('database', 'user', 'password', {
 	host: 'localhost',
@@ -30,11 +31,11 @@ const optOut = sequelize.define('optout', {
 	}
 });
 
-const punch = fundb.define('punch', {
+const poke = fundb.define('poke', {
 	userId: {
 		type: Sequelize.STRING,
 	},
-	punchId: {
+	pokeId: {
 		type: Sequelize.STRING,
 	},
 	value: {
@@ -45,13 +46,13 @@ const punch = fundb.define('punch', {
 module.exports = {
 	cooldown: 5,
 	data: new SlashCommandBuilder()
-		.setName('punch')
-		.setDescription('Punches someone!')
+		.setName('poke')
+		.setDescription('Pokes someone!')
 		.addUserOption(option =>
 			option
 				.setName('user')
 				.setRequired(true)
-				.setDescription('The person to punch.'))
+				.setDescription('The person to poke.'))
 		.addBooleanOption(option =>
 			option
 				.setName('notify')
@@ -74,50 +75,55 @@ module.exports = {
 		// Add to analytics
 		addCommandsUsed(interaction.user);
 
+        // Level Gain (50/50)
+        if(interaction.guild != null && Math.random() > 0.5){
+            await expGain(interaction.user);
+        }
+
 		// Search for gif
-		const results = await searchGif("anime punch");
-		let findPunch;
+		const results = await searchGif("anime poke");
+		let findPokes;
 
 		// What should the description be?
 		let description = `One of you has opted out of data collection.\n-# Via Klipy API.`;
 		if (!optedOut) {
-			findPunch = await punch.findOne({
+			findPokes = await poke.findOne({
 				where: {
 					userId: interaction.user.id,
-					punchId: interaction.options.getUser("user").id
+					pokeId: interaction.options.getUser("user").id
 				}
 			});
-			if (findPunch === null) {
-				await punch.create({
+			if (findPokes === null) {
+				await poke.create({
 					userId: interaction.user.id,
-					punchId: interaction.options.getUser("user").id,
+					pokeId: interaction.options.getUser("user").id,
 					value: 1
 				});
-				findPunch = await punch.findOne({
+				findPokes = await poke.findOne({
 					where: {
 						userId: interaction.user.id,
-						punchId: interaction.options.getUser("user").id
+						pokeId: interaction.options.getUser("user").id
 					}
 				});
 			} else {
-				findPunch.value += 1;
-				await findPunch.save();
+				findPokes.value += 1;
+				await findPokes.save();
 			}
-			description = `${interaction.user.displayName} has punched ${interaction.options.getUser("user").displayName} ${findPunch.value} time(s)...\n-# Via Klipy API.`;
+			description = `${interaction.user.displayName} has poked ${interaction.options.getUser("user").displayName} ${findPokes.value} time(s)! ༼ つ ◕_◕ ༽つ\n-# Via Klipy API.`;
 		}
 
 		// Title?
-		let title = `${interaction.user.displayName} punches ${interaction.options.getUser("user").displayName} D:`;
+		let title = `${interaction.user.displayName} pokes ${interaction.options.getUser("user").displayName}! ༼ つ ◕_◕ ༽つ`;
 
 
 		// Send Embed!
-		const punchEmbed = await embed(title, description, results.url, results.shortURL)
+		const pokeEmbed = await embed(title, description, results.url, results.shortURL)
 		const embedMessage = await interaction.reply({
-			embeds: [punchEmbed], withResponse: true
+			embeds: [pokeEmbed], withResponse: true
 		});
 
 		// DM Notify
-		let notifdesc = `${interaction.user.displayName} punched you in the channel ${embedMessage.resource.message.url}!`;
+		let notifdesc = `${interaction.user.displayName} pokes you in the channel ${embedMessage.resource.message.url}!`;
 		let notify = interaction.options.getBoolean("notify");
 		if (notify == null) {
 			notify = false;

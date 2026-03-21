@@ -21,7 +21,35 @@ module.exports = {
                 type: Sequelize.DOUBLE,
             },
         });
+        const userinfo = analytics.define('userinfo', {
+            userId: {
+                type: Sequelize.STRING,
+            },
+            name: {
+                type: Sequelize.STRING,
+            },
+            value: {
+                type: Sequelize.DOUBLE,
+            },
+            registerDate: {
+                type: Sequelize.STRING,
+            },
+            lastUsed: {
+                type: Sequelize.STRING,
+            },
+        });
+        
+        const cmdDate = analytics.define('cmddate', {
+            type: {
+                type: Sequelize.STRING,
+            },
+            date: {
+                type: Sequelize.STRING,
+            },
+        });
 
+        await cmdDate.sync();
+        await userinfo.sync();
         await usage.sync();
     }
 }

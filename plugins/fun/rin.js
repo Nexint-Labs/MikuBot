@@ -3,6 +3,7 @@ const { klipyKey } = require('../../config.js');
 const { searchGif } = require('../../functions/gifs.js');
 const { embed } = require('../../functions/embed.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
+const { expGain } = require('../../functions/currency.js');
 
 module.exports = {
     cooldown: 5,
@@ -23,6 +24,11 @@ module.exports = {
 
 		// Add to analytics
 		addCommandsUsed(interaction.user);
+
+        // Level Gain (50/50)
+        if(interaction.guild != null && Math.random() > 0.5){
+            await expGain(interaction.user);
+        }
 
         // Search for Gif
         const results = await searchGif("kagamine rin")

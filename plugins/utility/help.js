@@ -1,26 +1,49 @@
-const { SlashCommandBuilder, MessageFlags, PermissionsBitField } = require('discord.js');
-const { devID } = require("./../../config.js");
+const { SlashCommandBuilder, MessageFlags, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
+const { embed } = require('../../functions/embed.js');
+const { devID } = require("../../config.js");
 
 module.exports = {
 	cooldown: 3,
 	data: new SlashCommandBuilder()
 		.setName('help')
 		.setDescription('Need help tinkering?')
-		.addIntegerOption(option =>
-			option
-				.setName('page')
-				.setRequired(true)
-				.setDescription('Page.'))
-		.setIntegrationTypes([0,1])
-		.setContexts([0,1,2]),
+		.setIntegrationTypes([0, 1])
+		.setContexts([0, 1, 2]),
 	async execute(interaction) {
-		// interaction.user is the object representing the User who ran the command
-		// interaction.member is the GuildMember object, which represents the user in the specific guild
-		let helpMessage = "# Help Menu:";
+		// Defer reply
+		const response = await interaction.deferReply({
+			withResponse: true,
+			flags: MessageFlags.Ephemeral,
+		});
+
+		// Begin help menu
 		let helpArray = [];
 		if (interaction.user.id == devID || interaction.user.id == "978666464225681469") {
 			helpArray.push("**Bot Owner commands:**");
 			helpArray.push("- No extra commands available at the moment.");
+		}
+
+		// Currency stuff
+		if (interaction.guild != null) {
+			helpArray.push("**Currency commands:**");
+			helpArray.push("-# These commands only work in servers or in Bot DMs.");
+			helpArray.push("- /apply: Applies for a job.");
+			helpArray.push("- /bal: Check balance of a user.");
+			helpArray.push("- /baltop: Check the global baltop.");
+			helpArray.push("- /beg: Beg for coins.");
+			helpArray.push("- /cf Coinflip a set amount of coins.");
+			helpArray.push("- /deposit: Deposit money into the bank.");
+			helpArray.push("- /give: Give an item to someone else.");
+			helpArray.push("- /inv: View the items you have!");
+			helpArray.push("- /pay: Pay someone else money.");
+			helpArray.push("- /shop: Shop for items.");
+			helpArray.push("- /rob: Rob people of their money.");
+			helpArray.push("- /rob-toggle: Toggle if you want to steal money or not.");
+			helpArray.push("- /snakeeye: Snake eyes.");
+			helpArray.push("- /profile: Views a user's profile.");
+			helpArray.push("- /use: Use items.");
+			helpArray.push("- /withdraw: Withdraws money into the bank.");
+			helpArray.push("- /work: Work for money.");
 		}
 
 		// Fun stuff
@@ -33,44 +56,160 @@ module.exports = {
 		helpArray.push("- /len: Sends a Len gif.");
 		helpArray.push("- /meiko: Sends a Meiko gif.");
 		helpArray.push("- /luka: Sends a Luka gif.");
+
+		// Action Commands
 		helpArray.push("-Action Gifs-");
-		helpArray.push("- /boop: Boops someone! (WIP)");
-		helpArray.push("- /hug: Hugs someone! (WIP)");
-		helpArray.push("- /pat: Pats someone! (WIP)");
-		helpArray.push("- /wave: Waves towards someone! (WIP)");
-		helpArray.push("- /poke: Pokes someone! (WIP)");
-		helpArray.push("- /punch: Punches someone. (WIP)");
-		helpArray.push("- /kill: Self explanatory... (WIP)");
-		
+		helpArray.push("- /boop: Boops someone!");
+		helpArray.push("- /hug: Hugs someone!");
+		helpArray.push("- /pat: Pats someone!");
+		helpArray.push("- /wave: Waves towards someone!");
+		helpArray.push("- /poke: Pokes someone!");
+		helpArray.push("- /punch: Punches someone.");
+		helpArray.push("- /kill: Self explanatory...");
+
+		// other
+		helpArray.push("-Other-");
+		helpArray.push("- /8ball: 8ball.");
+		helpArray.push("- /coinflip: Coinflip, without the stakes.");
+		helpArray.push("- /bean: bean.");
+		helpArray.push("- /minori: Small (minori) spelling mistake.");
+
+		// Fun stuff
+		helpArray.push("**Sekai commands:**");
+		helpArray.push("- /gif-pjsk: Gif of a Project Sekai character.");
+		helpArray.push("- /tierlb: Tierer leaderboard. Powered by seka.ing.");
+		helpArray.push("- /kanade: Sends a Kanade gif.");
+
 		// Utils
 		helpArray.push("**Utility commands:**");
-		helpArray.push("- /gospel: Sends a Christian Gospel message (privately).");
+		helpArray.push("- /gospel: Provides the link to the Christian Gospel.");
 		helpArray.push("- /help: Provides this help menu.");
 		helpArray.push("- /info: Provides an info manual about the bot.");
 		helpArray.push("- /notify: Opt in / out of notifications.");
-		helpArray.push("- /opt-in: Opt in towards data collection.");
-		helpArray.push("- /opt-out: Opt out towards data collection.");
-		
+		helpArray.push("- /data-opt-in: Opt in towards data collection.");
+		helpArray.push("- /data-opt-out: Opt out towards data collection.");
+		helpArray.push("- /ping: Checks ping of all related clusters.");
+		helpArray.push("- /support: Link to our support server.");
+		helpArray.push("- /updatelog: Update log for MikuBot.");
+
 		// Silly stuff
 		helpArray.push("**Silly commands:**");
-		helpArray.push("- /minori: Small (minori) spelling mistake.");
-		helpArray.push("- /mizuover: It's so Mizuover..");
-		helpArray.push("-# This help menu only gives you help for commands you have permission to use.")
+		helpArray.push("- /kana: Kana kana kanade!.");
+		helpArray.push("- /mizuover: It's so Mizuover.");
 
-		let page = interaction.options.getInteger("page");
-		let pageSize = 15;
-		if (helpArray[(page - 1) * pageSize] == undefined) {
-			helpMessage += `\n\nThe page that you have requested is not within bounds. Only pages between 1 and ${Math.ceil((helpArray.length) / pageSize)} are valid.`;
-		} else {
+		let page = 1;
+		let pageSize = 10;
+		let maxPage = Math.ceil(helpArray.length / pageSize);
+		let helpMessage = "";
+
+		// Action row for items
+		const row = new ActionRowBuilder();
+		row.addComponents(
+			new ButtonBuilder()
+				.setCustomId("back")
+				.setLabel('<--')
+				.setStyle(ButtonStyle.Secondary)
+		);
+		row.addComponents(
+			new ButtonBuilder()
+				.setCustomId("prev")
+				.setLabel('<')
+				.setStyle(ButtonStyle.Primary)
+		);
+		row.addComponents(
+			new ButtonBuilder()
+				.setCustomId("next")
+				.setLabel('>')
+				.setStyle(ButtonStyle.Primary)
+		);
+		row.addComponents(
+			new ButtonBuilder()
+				.setCustomId("max")
+				.setLabel('-->')
+				.setStyle(ButtonStyle.Secondary)
+		);
+
+		// Helper function
+		const store = async function () {
+			helpMessage = "";
 			for (let i = (page - 1) * pageSize; i < Math.min(pageSize + ((page - 1) * pageSize), helpArray.length); i++) {
 				helpMessage += "\n" + helpArray[i];
 			}
+			helpMessage += `\n--- Page (${page}/${maxPage}) ---`;
+			helpMessage = await embed("Help", helpMessage, null, null);
 		}
-		helpMessage += `\n--- Page (${page}/${Math.ceil((helpArray.length) / pageSize)}). © Nexint 2026. All Rights Reserved. ---`;
-		await interaction.reply({
-			content: helpMessage,
-			flags: MessageFlags.Ephemeral
+
+		await store();
+
+		// Send the reply
+		await interaction.editReply({
+			embeds: [helpMessage],
+			components: [row],
+			withResponse: true,
+			withReply: true
 		});
+
+		// Shop function
+		const shop = async function () {
+			const collectorFilter = i => i.user.id === interaction.user.id;
+			try {
+				const confirmation = await response.resource.message.awaitMessageComponent({ filter: collectorFilter, time: 120_000 });
+
+				if (confirmation.customId == "back") {
+					page = 1;
+				}
+				if (confirmation.customId == "prev") {
+					page -= 1;
+					if (page < 1) {
+						page = maxPage;
+					}
+				}
+				if (confirmation.customId == "next") {
+					page += 1;
+					if (page > maxPage) {
+						page = 1;
+					}
+				}
+				if (confirmation.customId == "max") {
+					page = maxPage
+				}
+				await store();
+				await confirmation.update({
+					embeds: [helpMessage],
+					components: [row],
+					withResponse: true,
+					withReply: true
+				})
+				await shop();
+				return;
+			} catch (error) {
+
+				// Interaction Collector Errors
+				if (error.name == "Error [InteractionCollectorError]") {
+					if (response.resource.message.components[0] !== undefined) {
+						// Map over the components in the action row and disable each one
+						const disabledComponents = response.resource.message.components[0].components.map(component => {
+							// Use the ButtonBuilder.from() method to create a mutable button object from the existing data
+							return ButtonBuilder.from(component.data).setDisabled(true);
+						});
+
+						// Create a new ActionRowBuilder with the now-disabled buttons
+						const updatedRow = new ActionRowBuilder().addComponents(disabledComponents);
+
+                        try {
+                            await interaction.editReply({
+                                components: [updatedRow]
+                            });
+                        } catch {}
+					}
+				} else if (error.name != "Unknown interaction") {
+					console.log(error.name);
+					throw error;
+				}
+			}
+		}
+
+		await shop();
 
 	},
 };

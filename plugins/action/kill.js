@@ -6,6 +6,7 @@ const { searchGif } = require('../../functions/gifs.js');
 const { embed } = require('../../functions/embed.js');
 const { optOutChk } = require('../../functions/optOut.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
+const { expGain } = require('../../functions/currency.js');
 
 const fundb = new Sequelize('database', 'user', 'password', {
 	host: 'localhost',
@@ -59,8 +60,13 @@ module.exports = {
 		// Add to analytics
 		addCommandsUsed(interaction.user);
 
+        // Level Gain (50/50)
+        if(interaction.guild != null && Math.random() > 0.5){
+            await expGain(interaction.user);
+        }
+
 		// Search for gif
-		const results = await searchGif("anime death")
+		const results = await searchGif("anime murder kill")
 		let findkill;
 
 		// What should the description be?

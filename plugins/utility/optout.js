@@ -1,5 +1,9 @@
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
-
+const { SlashCommandBuilder, MessageFlags, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
+const { optOutIntChk } = require('../../functions/optOutIntChk.js');
+const { optOutCurrency } = require('../../functions/currency.js');
+const { optOutAction } = require('../../functions/actionCmds.js');
+const { optOutUsageData } = require('../../functions/usageData.js');
+const { embed } = require('../../functions/embed.js');
 const Sequelize = require('sequelize');
 
 const sequelize = new Sequelize('database', 'user', 'password', {
@@ -10,14 +14,6 @@ const sequelize = new Sequelize('database', 'user', 'password', {
     storage: 'database.sqlite',
 });
 
-const fundb = new Sequelize('database', 'user', 'password', {
-    host: 'localhost',
-    dialect: 'sqlite',
-    logging: false,
-    // SQLite only
-    storage: 'fundb.sqlite',
-});
-
 const optOut = sequelize.define('optout', {
     author: {
         type: Sequelize.STRING,
@@ -25,256 +21,127 @@ const optOut = sequelize.define('optout', {
     }
 });
 
-const hugs = fundb.define('hugs', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    huggedId: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.INTEGER,
-    },
-});
-
-const kiss = fundb.define('kiss', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    kissedId: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.INTEGER,
-    },
-});
-
-const hello = fundb.define('hello', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    helloId: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.INTEGER,
-    },
-});
-
-const pat = fundb.define('pat', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    pattedId: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.INTEGER,
-    },
-});
-
-const boop = fundb.define('boop', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    boopId: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.INTEGER,
-    },
-});
-
-const poke = fundb.define('poke', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    pokeId: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.INTEGER,
-    },
-});
-
-const punch = fundb.define('punch', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    punchId: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.INTEGER,
-    },
-});
-
-const kill = fundb.define('kill', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    killId: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.INTEGER,
-    },
-});
-
-const currency = new Sequelize('database', 'user', 'password', {
-    host: 'localhost',
-    dialect: 'sqlite',
-    logging: false,
-    // SQLite only
-    storage: 'currency.sqlite',
-});
-
-// Databases used.
-const balance = currency.define('balance', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    name: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.DOUBLE,
-    },
-    multiplier: {
-        type: Sequelize.DOUBLE,
-    },
-    bankValue: {
-        type: Sequelize.DOUBLE,
-    },
-});
-
-const bank = currency.define('bank', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    name: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.DOUBLE,
-    },
-    maxValue: {
-        type: Sequelize.DOUBLE,
-    }
-});
-
-const miscinfo = currency.define('miscinfo', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    name: {
-        type: Sequelize.STRING,
-    },
-    exp: {
-        type: Sequelize.DOUBLE,
-    },
-    level: {
-        type: Sequelize.DOUBLE,
-    },
-    nextLevel: {
-        type: Sequelize.DOUBLE,
-    },
-    lastRobbed: {
-        type: Sequelize.STRING,
-    },
-    robbable: {
-        type: Sequelize.BOOLEAN,
-    },
-});
-
-const work = currency.define('work', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    name: {
-        type: Sequelize.STRING,
-    },
-    jobId: {
-        type: Sequelize.INTEGER,
-    },
-    wage: {
-        type: Sequelize.DOUBLE,
-    },
-    lastWorked: {
-        type: Sequelize.DOUBLE,
-    },
-    workCount: {
-        type: Sequelize.INTEGER,
-    }
-});
-
 module.exports = {
     cooldown: 5,
     data: new SlashCommandBuilder()
-        .setName('opt-out')
+        .setName('data-opt-out')
         .setDescription('Opt out from data collection. Disables certain features and anonymizes all future data.'),
     async execute(interaction) {
-        try {
-            await interaction.deferReply();
 
-            // sync fun commands
-            await hugs.sync();
-            await pat.sync();
-            await kiss.sync();
-            await hello.sync();
-            await boop.sync();
-            await poke.sync();
-            await punch.sync();
-            await kill.sync();
-
-            // sync currency
-            await currency.sync();
-            await boop.sync();
-            await balance.sync();
-            await bank.sync();
-            await miscinfo.sync();
-            await work.sync();
-
-            // destroy fun commands
-            await hugs.destroy({ where: { userId: interaction.user.id } })
-            await hugs.destroy({ where: { huggedId: interaction.user.id } })
-            await kiss.destroy({ where: { userId: interaction.user.id } })
-            await kiss.destroy({ where: { kissedId: interaction.user.id } })
-            await hello.destroy({ where: { userId: interaction.user.id } })
-            await hello.destroy({ where: { helloId: interaction.user.id } })
-            await pat.destroy({ where: { userId: interaction.user.id } })
-            await pat.destroy({ where: { pattedId: interaction.user.id } })
-            await boop.destroy({ where: { userId: interaction.user.id } })
-            await boop.destroy({ where: { boopId: interaction.user.id } })
-            await poke.destroy({ where: { userId: interaction.user.id } })
-            await poke.destroy({ where: { pokeId: interaction.user.id } })
-            await punch.destroy({ where: { userId: interaction.user.id } })
-            await punch.destroy({ where: { punchId: interaction.user.id } })
-            await kill.destroy({ where: { userId: interaction.user.id } })
-            await kill.destroy({ where: { killId: interaction.user.id } })
-
-            // destroy currency
-            await balance.destroy({ where: { userId: interaction.user.id } })
-            await bank.destroy({ where: { userId: interaction.user.id } })
-            await miscinfo.destroy({ where: { userId: interaction.user.id } })
-            await work.destroy({ where: { userId: interaction.user.id } })
-
-            await optOut.create({
-                author: interaction.user.id,
-            });
+        // defer replies
+        const response = await interaction.deferReply({
+            withResponse: true,
+        });
+        let guildMember = interaction.user;
+        let value = await optOutIntChk(guildMember);
+        if (value == -1) {
             await interaction.editReply({
-                content: "Opted out from data collection! - Note that your ID is still stored to opt you out.\n\n-# Certain services will not work for you. Moderation functions and notification settings in this bot still require your username and / or ID.",
+                content: "You are already opted out. This command does not work.",
                 flags: MessageFlags.Ephemeral
             });
-            console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${interaction.user.id} has opted out.`);
+            return;
         }
-        catch (error) {
-            if (error.name === 'SequelizeUniqueConstraintError') {
-                await interaction.editReply({ content: "Already opted out.", flags: MessageFlags.Ephemeral });
-                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${interaction.user.id} has already opted out.`);
-                return
+
+        // confirm / cancel row
+        const confirm = new ButtonBuilder()
+            .setCustomId('confirm')
+            .setLabel('Confirm')
+            .setStyle(ButtonStyle.Success);
+        const cancel = new ButtonBuilder()
+            .setCustomId('cancel')
+            .setLabel('Cancel')
+            .setStyle(ButtonStyle.Secondary);
+
+        // actual action row
+        const row = new ActionRowBuilder()
+            .addComponents(cancel, confirm);
+        let msg = await embed("Opt out", "Are you sure you want to opt out?\n\n-# This command resets your entire currency profile on all servers.", null, null);
+        await interaction.editReply({
+            embeds: [msg],
+            components: [row],
+            withResponse: true,
+        });
+
+        const collectorFilter = i => i.user.id === interaction.user.id;
+        try {
+            const confirmation = await response.resource.message.awaitMessageComponent({ filter: collectorFilter, time: 30_000 });
+
+            if (confirmation.customId === 'confirm') {
+                try {
+
+                    // opt out action commands
+                    let optOutValue = await optOutAction(interaction);
+                    if (optOutValue == false) {
+                        msg = await embed("Opt out", "Something went wrong while trying to opt you out. Contact @Nexint on Discord, and send a screenshot of this message with the timestamp and date.\n-#Where this happened: Opting-out action cmds.", null, null);
+                        await confirmation.update({
+                            embeds: [msg],
+                            components: [],
+                            flags: MessageFlags.Ephemeral,
+                            withResponse: true,
+                        });
+                        return;
+                    }
+
+                    // opt out currency
+                    optOutValue = await optOutCurrency(interaction);
+                    if (optOutValue == false) {
+                        msg = await embed("Opt out", "Something went wrong while trying to opt you out. Contact @Nexint on Discord, and send a screenshot of this message with the timestamp and date.\n-#Where this happened: Opting-out action cmds.", null, null);
+                        await confirmation.update({
+                            embeds: [msg],
+                            components: [],
+                            flags: MessageFlags.Ephemeral,
+                            withResponse: true,
+                        });
+                        return;
+                    }
+                    // opt out usage data
+                    optOutValue = await optOutUsageData(interaction);
+                    if (optOutValue == false) {
+                        msg = await embed("Opt out", "Something went wrong while trying to opt you out. Contact @Nexint on Discord, and send a screenshot of this message with the timestamp and date.\n-#Where this happened: Opting-out user data.", null, null);
+                        await confirmation.update({
+                            embeds: [msg],
+                            components: [],
+                            flags: MessageFlags.Ephemeral,
+                            withResponse: true,
+                        });
+                        return;
+                    }
+
+                    await optOut.create({
+                        author: interaction.user.id,
+                    });
+                    msg = await embed("Opt out", "Opted out from data collection! - Note that your ID is still stored to opt you out.\n\n-# Certain services will not work for you. Moderation functions and notification settings in this bot still require your username and / or ID.", null, null);
+                    await confirmation.update({
+                        embeds: [msg],
+                        components: [],
+                        flags: MessageFlags.Ephemeral,
+                        withResponse: true,
+                    });
+                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${interaction.user.id} has opted out.`);
+                }
+                catch (error) {
+                    throw error;
+                }
+            } else if (confirmation.customId === 'cancel') {
+
+                msg = await embed("Opt out", "Opt-out cancelled.", null, null);
+                await confirmation.update({
+                    embeds: [msg],
+                    components: [],
+                    flags: MessageFlags.Ephemeral,
+                    withResponse: true,
+                });
             }
-            throw error;
+        } catch (error) {
+            if (error.name == "Error [InteractionCollectorError]") {
+                await interaction.editReply({ content: 'Confirmation not received within 30 seconds, cancelling', components: [] });
+            } else if (error.name != "Unknown interaction") {
+                console.log(error.name);
+                throw error;
+            }
         }
+
+
+
     },
 };

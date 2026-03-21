@@ -26,13 +26,9 @@ if (verbose) {
 	console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Loading startup files and functions.`);
 }
 const errorFunction = function (err, origin) {
-	if (verbose) {
-		console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Full stack trace:`);
-		console.error(err);
-		console.log(origin);
-	} else {
-		console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Shortened error / origin: ${err}, ${origin}.`);
-	}
+	console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Full stack trace:`);
+	console.error(err);
+	console.log(origin);
 }
 process.on('uncaughtException', async (err, origin) => {
 	if (err.code == "EPIPE") {

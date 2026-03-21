@@ -1,7 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
-
-const { version, versionID } = require('../../config.js');
 const { client } = require('../../bot.js');
+const { embed } = require('../../functions/embed.js');
 
 module.exports = {
 	cooldown: 5,
@@ -11,8 +10,8 @@ module.exports = {
 		.setIntegrationTypes([0, 1])
 		.setContexts([0, 1, 2]),
 	async execute(interaction) {
-		// interaction.user is the object representing the User who ran the command
-		// interaction.member is the GuildMember object, which represents the user in the specific guild
+		
+		// Defer the reply to check for ping
 		await interaction.deferReply({
 			flags: MessageFlags.Ephemeral
 		});
@@ -24,12 +23,16 @@ module.exports = {
 				ping: Math.round(client.ws.ping),
 			};
 		})
+
+		// Output ping
 		results.forEach(shardInfo => {
 			ping = ping + `\n• Cluster #${shardInfo.shardId} | Ping: ${shardInfo.ping}ms`;
 		})
-		await interaction.editReply({
-			content: `Miku Ping:\n${ping}`,
+		let msg = await embed("Ping", `Miku Ping:\n${ping}`, null, null);
+        await interaction.editReply({
+            embeds: [msg],
 			flags: MessageFlags.Ephemeral
-		});
+        });
+        return;
 	},
 };

@@ -45,7 +45,15 @@ module.exports = {
                 unique: true,
             }
         });
+        
+        const blacklistServer = sequelize.define('blacklistServer', {
+            serverId: {
+                type: Sequelize.STRING,
+                unique: true,
+            }
+        });
 
+        await blacklistServer.sync();
         await logging.sync();
         await blacklist.sync();
         await optOut.sync();

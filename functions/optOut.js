@@ -30,7 +30,7 @@ const optOutChkSingle = async function (firstMember) {
     let optedOut = false;
     const optOutList = await optOut.findAll({ attributes: ['author'] });
     optOutList.forEach(optOutID => {
-        if (optOutID.author == firstMember.id || optOutID.author == secondMember.id) {
+        if (optOutID.author == firstMember.id) {
             optedOut = true;
         }
     })

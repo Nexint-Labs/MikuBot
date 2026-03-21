@@ -4,6 +4,9 @@ let date = new Date();
 
 module.exports = {
 
+    // Discord Bot stuff
+    // This config handles the Discord bot.
+
     // Bot stuff, including all API keys.
     token: "CHANGEME", // Bot Token
     clientId: "CHANGEME", // Bot Client ID
@@ -11,6 +14,7 @@ module.exports = {
     devGuild: "CHANGEME", // dev guild ID
     tenorKey: "CHANGEME", // tenor api key, can leave as is but will result in a lack of tenor functionality - No longer works, left inside for legacy programs.
     klipyKey: "CHANGEME", // klipy api key key - works
+    sekaiToken: "CHANGEME",
     intents: [ // All of the bot's permissions
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
@@ -22,8 +26,8 @@ module.exports = {
     ],
 
     // Developer mode stuff for the economy system. Can be hooked into by other currency plugins.
-    devMode: true,
-    devMultiplier: 100,
+    devMode: false,
+    devMultiplier: 1,
     prodMultiplier: 1,
     devMsg: "This bot is running in dev mode. Developer functions are enabled.",
 
@@ -42,11 +46,11 @@ module.exports = {
     // Crediting OpenBot is still required, or at the very least, making the source code available. Easiest way is to credit OpenBot.
     botActivity: "Thinking About You! | /help",
     botStatus: "online",
-    botURL: "https://twitch.tv/nexints", // Bot's URL for streaming. Automatically credits me if the botType is streaming!
+    botURL: "", // Bot's URL for streaming. Automatically credits me if the botType is streaming!
     botType: ActivityType.Custom,
     embedURL: "https://nexint.ca/", // credits me in the embed, leave this blank if you want no URL
-    embedIconURL: "https://raw.githubusercontent.com/Nexints/Nexints.github.io/refs/heads/main/images/pfp.png", // more credit to me lol
-    footerText: "Nexint © 2026.",
+    embedIconURL: "https://yt3.ggpht.com/iQbC-EMTzqo1GakVCkw9366OcTq8O1otO3Ko2wTdR6hluhyFUS94wBtHaM_AD4qEwX9I2Wtucg=s176-c-k-c0x00ffffff-no-rj-mo", // more credit to me lol
+    footerText: "Miku © 2026.",
     warnColor: 0xFFFF00,
     delMsgColor: 0x000000,
     muteColor: 0xFF8000,
@@ -55,12 +59,24 @@ module.exports = {
     pardonColor: 0x00FF00,
     infoColor: 0x00FFFF,
 
-    // Note that these commands are buggy, and may not work.
-    restart: "start start.bat", // Restart command. This would be different on a linux based system. It would be "sh start.sh".
-
     // Known non-working commands. May end up working at a future date.
     autoModAPI: false,
     autoModAPIToken: "", // Prodeode's Auto Mod Token - Optional, but enhanced security!
+
+    // Invite log channel (optional)
+    inviteChannelID: undefined,
+
+    // Web Server
+    // This code handles how the web server handles data.
+
+    // Port
+    port: 3000,
+
+    // General settings
+    // These affect the bot as a whole.
+
+    // Note that these commands are buggy, and may not work.
+    restart: "start start.bat", // Restart command. This would be different on a linux based system. It would be "sh start.sh".
 
     // These can be changed, but only if you know what you are doing.
     dateOptions: {
@@ -70,10 +86,13 @@ module.exports = {
     },
     logFormat: `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}-${date.getHours()}-${date.getMinutes()}-${date.getSeconds()}`, // Log format of the bot
 
+
     // Do not change these. Used for version checking, command line functionality, and more.
+    botName: "MikuBot",
     version: "0.3.0",
     versionID: 10, // nexint raw server version (index.js), plugins are updated independantly
     botChannel: "dev",
     fileCount: 55, // file count, if more files are added / removed the server detects the instance is modified
-    mikuVer: "0.1-prod"
+    mikuVer: "0.3.0",
+    mikuChannel: "prod"
 }

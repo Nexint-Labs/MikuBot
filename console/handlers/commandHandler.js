@@ -1,7 +1,7 @@
 // Sample code to import a client and other constants.
 
 const { token, restart, botActivity, botStatus, botURL, botType } = require('../../config.js');
-const { helpMenu, readline, spawn, exitHandler } = require('../../index.js');
+const { helpMenu, readline, spawn, exitHandler, server } = require('../../index.js');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 module.exports = {
@@ -72,6 +72,7 @@ module.exports = {
             case "/end":
             case "/stop":
                 console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Stopping bot execution.');
+                server.close();
                 console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Closing bot connections.');
                 console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Closing console access.');
                 readline.close();
@@ -80,6 +81,7 @@ module.exports = {
             case "/rs":
             case "/restart":
                 console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Restarting bot.');
+                server.close();
                 console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Closing bot connections.');
                 console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Closing console access.');
                 readline.close();

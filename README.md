@@ -1,18 +1,23 @@
-> [!WARNING]
-> This code is not open source. You may study my code, but copying, redistribution, usage, and modification is forbidden under any circumstances, commercial or non commercial.
-> 
-> Unauthorized use is prohibited.
+# MikuBot
 
-# Miku Bot
-
-The source code for MikuBot (@Miku#0100). Updated infrequently.
+The source code for MikuBot (@Miku#0100). Updated occasionally.
 
 ## Features:
 - Gif commands (/miku, /teto, etc)
 - Action commands (/hug, /pat, etc)
 - Silly commands (/mizuover, /minori)
+- Currency system (/blackjack, /coinflip)
+
+# Pre-requisites:
+- Nodejs and npm are required
+- Stable internet connection is required
+
+## How to install?
+- Download the files off the repository
+- Run npm-install
+- Config the config.js file
+- Run the start.bat file, or if you're on linux, run node index.js
 
 ## Copyright / Bot Issues:
-- This code is fully copyrighted, and is only made source available for other people wanting to study parts of my code.
-- You may study my code, but copying, redistribution, usage, and modification is forbidden under any circumstances, commercial or non commercial.
+- This code is open source, usage is governed under my Nex TOS: https://nexint.ca/tos
 - Built off of OpenBot, another project I own. (https://github.com/Nexints/open-bot)

@@ -1,19 +1,10 @@
 const Sequelize = require('sequelize');
-const { dmNotify } = require('../../functions/notify.js');
-const { SlashCommandBuilder, MessageFlags, InteractionContextType } = require('discord.js');
+const { ContextMenuCommandBuilder, MessageFlags } = require('discord.js');
 const { klipyKey } = require('../../config.js');
 const { searchGif } = require('../../functions/gifs.js');
 const { embed } = require('../../functions/embed.js');
 const { optOutChk } = require('../../functions/optOut.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
-
-const sequelize = new Sequelize('database', 'user', 'password', {
-	host: 'localhost',
-	dialect: 'sqlite',
-	logging: false,
-	// SQLite only
-	storage: 'database.sqlite',
-});
 
 const fundb = new Sequelize('database', 'user', 'password', {
 	host: 'localhost',
@@ -21,13 +12,6 @@ const fundb = new Sequelize('database', 'user', 'password', {
 	logging: false,
 	// SQLite only
 	storage: 'fundb.sqlite',
-});
-
-const optOut = sequelize.define('optout', {
-	author: {
-		type: Sequelize.STRING,
-		unique: true,
-	}
 });
 
 const boop = fundb.define('boop', {
@@ -44,18 +28,9 @@ const boop = fundb.define('boop', {
 
 module.exports = {
 	cooldown: 5,
-	data: new SlashCommandBuilder()
-		.setName('boop')
-		.setDescription('Boop someone!')
-		.addUserOption(option =>
-			option
-				.setName('user')
-				.setRequired(true)
-				.setDescription('The person to boop.'))
-		.addBooleanOption(option =>
-			option
-				.setName('notify')
-				.setDescription('Whether or not to notify the person. Defaults to false.'))
+	data: new ContextMenuCommandBuilder()
+        .setName('Boop!')
+        .setType(3)
         .setIntegrationTypes([0, 1])
         .setContexts([0, 1, 2]),
 	async execute(interaction) {
@@ -69,7 +44,7 @@ module.exports = {
 		}
 
 		// Opt-out check
-		let optedOut = await optOutChk(interaction.user, interaction.options.getUser("user"));
+		let optedOut = await optOutChk(interaction.user, interaction.targetMessage.author);
 
 		// Add to analytics
 		addCommandsUsed(interaction.user);
@@ -84,46 +59,36 @@ module.exports = {
 			findboop = await boop.findOne({
 				where: {
 					userId: interaction.user.id,
-					boopId: interaction.options.getUser("user").id
+					boopId: interaction.targetMessage.author.id
 				}
 			});
 			if (findboop === null) {
 				await boop.create({
 					userId: interaction.user.id,
-					boopId: interaction.options.getUser("user").id,
+					boopId: interaction.targetMessage.author.id,
 					value: 1
 				});
 				findboop = await boop.findOne({
 					where: {
 						userId: interaction.user.id,
-						boopId: interaction.options.getUser("user").id
+						boopId: interaction.targetMessage.author.id
 					}
 				});
 			} else {
 				findboop.value += 1;
 				await findboop.save();
 			}
-			description = `${interaction.user.displayName} has booped ${interaction.options.getUser("user").displayName} ${findboop.value} time(s)! ༼ つ ◕_◕ ༽つ\n-# Via Klipy API.`;
+			description = `${interaction.user.displayName} has booped ${interaction.targetMessage.author.displayName} ${findboop.value} time(s)! ༼ つ ◕_◕ ༽つ\n-# Via Klipy API.`;
 		}
 
 		// Title?
-		let title = `${interaction.user.displayName} boops ${interaction.options.getUser("user").displayName}! ༼ つ ◕_◕ ༽つ`;
+		let title = `${interaction.user.displayName} boops ${interaction.targetMessage.author.displayName}! ༼ つ ◕_◕ ༽つ`;
 
 		// Send Embed!
         const boopEmbed = await embed(title, description, results.url, results.shortURL)
 		const embedMessage = await interaction.reply({
 			embeds: [boopEmbed], withResponse: true
 		});
-
-		// DM Notify
-		let notifdesc = `${interaction.user.displayName} booped you in the channel ${embedMessage.resource.message.url}!`
-		let notify = interaction.options.getBoolean("notify");
-		if (notify == null) {
-			notify = false;
-		}
-		if (notify && interaction.contextType !== InteractionContextType.PrivateChannel) {
-			await dmNotify(interaction.options.getUser("user"), notifdesc, results.shortURL, results.url);
-		}
 		return;
 	},
 };
