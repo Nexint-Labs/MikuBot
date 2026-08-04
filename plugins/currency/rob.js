@@ -27,6 +27,16 @@ module.exports = {
 			withResponse: true,
 		});
 
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
+
 		// make sure you can actually steal
 		let guildMember = interaction.options.getUser("user");
 		if (guildMember.id == interaction.user.id) {

@@ -2,7 +2,7 @@ const { Collection, Events, MessageFlags } = require('discord.js');
 const { embed } = require('../../functions/embed.js');
 const { blacklistServerCheck } = require('../../functions/checkBlacklist.js');
 const { client } = require('../../bot.js');
-const { inviteChannelID } = require("../../config.js");
+const { inviteChannelID, botName } = require("../../config.js");
 const { sendMessage } = require('../../functions/shardInfo.js');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -13,7 +13,7 @@ module.exports = {
 			if(guild.name === undefined){
 				return;
 			}
-			let joinEmbed = await embed("Welcome to MikuBot!", "- Run /help to obtain help on how to use MikuBot!\n- Join our support server for additional support! /support\n\nHave fun! :D", null, null);
+			let joinEmbed = await embed(`Welcome to ${botName}Bot!`, `- Run /help to obtain help on how to use ${botName}Bot!\n- Join our support server for additional support! /support\n\nHave fun! :D`, null, null);
 
 			const blacklisted = await blacklistServerCheck(guild.id)
 			if(blacklisted){

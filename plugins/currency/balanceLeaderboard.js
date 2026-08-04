@@ -62,6 +62,16 @@ module.exports = {
 			withResponse: true,
 		});
 
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
+
 		// shortened?
 		let shortened = true;
 		let page = 1;
@@ -93,12 +103,9 @@ module.exports = {
 					break;
 			}
 			if (lb.length == 0) {
-				lbMsg += + "\nNo leaderboard at the moment for this category."
-				lbMsg += + "\n-# Coded by Nexint. © All Rights Reserved."
-				await interaction.editReply({
-					content: lbMsg
-				});
-				return;
+				lbMsg += "\nNo leaderboard at the moment for this category."
+				lbMsg += "\n-# Coded by Nexint. © All Rights Reserved."
+				return await embed(interaction.options.getString("leaderboard") + " leaderboard:", lbMsg, null, null);
 			}
 			maxPage = lb.length / pageLength
 			for (let i = (page - 1) * 10; i < ((page - 1) * 10) + pageLength; i++) {
@@ -238,7 +245,7 @@ module.exports = {
 			} catch (error) {
 
 				// Interaction Collector Errors
-                if (error.name == "Error [InteractionCollectorError]") {
+                if (error.name.toLowerCase().includes("[InteractionCollectorError]".toLowerCase())) {
                     if (response.resource.message.components[0] !== undefined) {
                         // Map over the components in the action row and disable each one
                         const disabledComponents = response.resource.message.components[0].components.map(component => {

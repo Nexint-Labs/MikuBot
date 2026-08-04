@@ -11,7 +11,7 @@ module.exports = {
     async execute(interaction) {
 
         // Support message
-        let msg = await embed("Support", "Check out our Discord support server here! https://discord.gg/rYJS9BAkvC", null, null);
+        let msg = await embed("Support", "Check out our Discord support server here! https://discord.nexint.ca/", null, null);
         await interaction.reply({
             embeds: [msg],
 			flags: MessageFlags.Ephemeral

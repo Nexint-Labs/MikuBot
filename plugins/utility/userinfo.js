@@ -24,6 +24,20 @@ module.exports = {
 		.setIntegrationTypes([0, 1])
 		.setContexts([0, 1, 2]),
 	async execute(interaction) {
+        // defer Reply
+		const embedMessage = await interaction.deferReply({
+			withResponse: true,
+		});
+
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
 
 		// Get current user
 		let guildMember = interaction.options.getUser("user");
@@ -68,7 +82,7 @@ module.exports = {
 
 		}
 		msg = await embed("User Info", msg, null, null);
-		await interaction.reply({
+		await interaction.editReply({
 			embeds: [msg],
 			flags: MessageFlags.Ephemeral
 		});

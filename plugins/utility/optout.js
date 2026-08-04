@@ -32,6 +32,16 @@ module.exports = {
         const response = await interaction.deferReply({
             withResponse: true,
         });
+
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
         let guildMember = interaction.user;
         let value = await optOutIntChk(guildMember);
         if (value == -1) {
@@ -133,7 +143,7 @@ module.exports = {
                 });
             }
         } catch (error) {
-            if (error.name == "Error [InteractionCollectorError]") {
+            if (error.name.toLowerCase().includes("[InteractionCollectorError]".toLowerCase())) {
                 await interaction.editReply({ content: 'Confirmation not received within 30 seconds, cancelling', components: [] });
             } else if (error.name != "Unknown interaction") {
                 console.log(error.name);

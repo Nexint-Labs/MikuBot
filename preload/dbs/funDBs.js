@@ -14,6 +14,23 @@ module.exports = {
 
         // Databases used.
 
+        const action = fundb.define('action', {
+            userId: {
+                type: Sequelize.STRING,
+            },
+            actionId: {
+                type: Sequelize.STRING,
+            },
+            type: {
+                type: Sequelize.STRING,
+            },
+            value: {
+                type: Sequelize.INTEGER,
+            },
+        });
+
+        // The below DBs are going to be axed soon.
+
         const hugs = fundb.define('hugs', {
             userId: {
                 type: Sequelize.STRING,
@@ -113,6 +130,7 @@ module.exports = {
         poke.sync();
         punch.sync();
         kill.sync();
+        action.sync();
         console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Fun DBs loaded!`);
     }
 }

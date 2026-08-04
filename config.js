@@ -8,13 +8,13 @@ module.exports = {
     // This config handles the Discord bot.
 
     // Bot stuff, including all API keys.
-    token: "CHANGEME", // Bot Token
-    clientId: "CHANGEME", // Bot Client ID
-    devID: "CHANGEME", // Dev ID
-    devGuild: "CHANGEME", // dev guild ID
-    tenorKey: "CHANGEME", // tenor api key, can leave as is but will result in a lack of tenor functionality - No longer works, left inside for legacy programs.
-    klipyKey: "CHANGEME", // klipy api key key - works
-    sekaiToken: "CHANGEME",
+    token: "", // Bot Token
+    clientId: "", // Bot Client ID
+    devID: "", // Dev ID
+    devGuild: "", // dev guild ID
+    tenorKey: "", // tenor api key, can leave as is but will result in a lack of tenor functionality - No longer works, left inside for legacy programs.
+    klipyKey: "", // klipy api key key - works
+    sekaiToken: "",
     intents: [ // All of the bot's permissions
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
@@ -58,13 +58,18 @@ module.exports = {
     banColor: 0xFF0000,
     pardonColor: 0x00FF00,
     infoColor: 0x00FFFF,
-
-    // Known non-working commands. May end up working at a future date.
+    
+    // Known non-working commands.
+    // There was supposed to be an auto mod API, but that uh... doesnt exist.
+    // This is an OpenBot remnant.
     autoModAPI: false,
-    autoModAPIToken: "", // Prodeode's Auto Mod Token - Optional, but enhanced security!
+    autoModAPIToken: "",
 
     // Invite log channel (optional)
-    inviteChannelID: undefined,
+    inviteChannelID: "",
+
+    // Emojis
+    typeEmoji: "",
 
     // Web Server
     // This code handles how the web server handles data.
@@ -72,8 +77,18 @@ module.exports = {
     // Port
     port: 3000,
 
+    // Server
+    server: "", // no slash at the end
+    serverToken: "",
+    header: "",
+    delay: 300, // delay before checking servers (caching)
+
     // General settings
     // These affect the bot as a whole.
+
+    // Customize the bot!
+    devName: "Nexint",
+    botName: "Miku",
 
     // Note that these commands are buggy, and may not work.
     restart: "start start.bat", // Restart command. This would be different on a linux based system. It would be "sh start.sh".
@@ -88,11 +103,10 @@ module.exports = {
 
 
     // Do not change these. Used for version checking, command line functionality, and more.
-    botName: "MikuBot",
     version: "0.3.0",
     versionID: 10, // nexint raw server version (index.js), plugins are updated independantly
     botChannel: "dev",
     fileCount: 55, // file count, if more files are added / removed the server detects the instance is modified
-    mikuVer: "0.3.0",
+    mikuVer: "0.3.1",
     mikuChannel: "prod"
 }

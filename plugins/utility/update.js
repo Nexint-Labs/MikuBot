@@ -1,25 +1,39 @@
 const { SlashCommandBuilder, MessageFlags, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { embed } = require('../../functions/embed.js');
+const { botName } = require('../../config.js');
 
 module.exports = {
 	cooldown: 3,
 	data: new SlashCommandBuilder()
 		.setName('updatelog')
-		.setDescription('Bot update log.')
+		.setDescription(`${botName}Bot update log.`)
 		.setIntegrationTypes([0, 1])
 		.setContexts([0, 1, 2]),
 	async execute(interaction) {
-
 		// Defer reply
 		const response = await interaction.deferReply({
 			withResponse: true,
 			flags: MessageFlags.Ephemeral,
 		});
 
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
+
 		// Begin update log menu
 		let updateInfo = [];
 
-		// Version 0.2.1
+		// Version 0.3.1
+		updateInfo.push("**Version 0.3.1:**");
+		updateInfo.push("- Lootboxes");
+		updateInfo.push("- bug fixes... too many... to count...");
+		// Version 0.3.0
 		updateInfo.push("**Version 0.3.0:**");
 		updateInfo.push("- V1 system removed, in favor of V2");
 		updateInfo.push("- More in-depth analytics tracking");
@@ -138,7 +152,7 @@ module.exports = {
 			} catch (error) {
 
 				// Interaction Collector Errors
-				if (error.name == "Error [InteractionCollectorError]") {
+				if (error.name.toLowerCase().includes("[InteractionCollectorError]".toLowerCase())) {
 					if (response.resource.message.components[0] !== undefined) {
 						const disabledComponents = response.resource.message.components[0].components.map(component => {
 							return ButtonBuilder.from(component.data).setDisabled(true);

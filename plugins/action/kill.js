@@ -42,14 +42,38 @@ module.exports = {
 			option
 				.setName('notify')
 				.setDescription('Whether or not to notify the person. Defaults to false.'))
-        .setIntegrationTypes([0, 1])
-        .setContexts([0, 1, 2]),
+		.setIntegrationTypes([0, 1])
+		.setContexts([0, 1, 2]),
 	async execute(interaction) {
+		// defer Reply
+		const embedMessage = await interaction.deferReply({
+			withResponse: true,
+		});
+
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
+
 		// Check for klipy key
 		if (klipyKey == "") {
-			await interaction.reply({
-				content: "The bot owner didn't set up an API key for tenor.",
+			await interaction.editReply({
+				content: "The bot owner didn't set up an API key for Klipy.",
 				flags: MessageFlags.Ephemeral
+			});
+			return;
+		}
+
+		if (interaction.user.id == interaction.options.getUser("user").id) {
+
+			const embeds = await embed("Kill Command", "You can't use /kill on yourself.\n\n-# If you're feeling like this in real life, contact the Suicide Hotline: https://988.ca/", null, null)
+			await interaction.editReply({
+				embeds: [embeds], withResponse: true
 			});
 			return;
 		}
@@ -60,10 +84,10 @@ module.exports = {
 		// Add to analytics
 		addCommandsUsed(interaction.user);
 
-        // Level Gain (50/50)
-        if(interaction.guild != null && Math.random() > 0.5){
-            await expGain(interaction.user);
-        }
+		// Level Gain (50/50)
+		if (interaction.guild != null && Math.random() > 0.5) {
+			await expGain(interaction.user);
+		}
 
 		// Search for gif
 		const results = await searchGif("anime murder kill")
@@ -103,7 +127,7 @@ module.exports = {
 
 		// Send Embed!
 		const killEmbed = await embed(title, description, results.url, results.shortURL)
-		const embedMessage = await interaction.reply({
+		await interaction.editReply({
 			embeds: [killEmbed], withResponse: true
 		});
 

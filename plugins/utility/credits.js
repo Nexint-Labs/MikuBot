@@ -1,11 +1,12 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { embed } = require('../../functions/embed.js');
+const { botName } = require('../../config.js');
 
 module.exports = {
     cooldown: 5,
     data: new SlashCommandBuilder()
 		.setName('credits')
-	    .setDescription('MikuBot Credits!')
+	    .setDescription(`${botName}Bot Credits!`)
 	    .setIntegrationTypes([0,1])
 	    .setContexts([0,1,2]),
     async execute(interaction) {

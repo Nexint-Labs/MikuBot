@@ -90,7 +90,7 @@ module.exports = {
             name: "Pilot",
             credit: "Popeyes",
             wage: 150000,
-            maxDays: 1,
+            maxDays: 3,
             promo: 7,
             promoAmount: 30000,
             chance: 4
@@ -118,7 +118,7 @@ module.exports = {
             credit: "randoteto",
             wage: 401,
             maxDays: 2147483648,
-            promo: 1,
+            promo: 28,
             promoAmount: 1,
             chance: 1
         },
@@ -127,7 +127,7 @@ module.exports = {
             credit: "Nexint",
             wage: 1101,
             maxDays: 2147483648,
-            promo: 1,
+            promo: 28,
             promoAmount: 1,
             chance: 1
         },
@@ -235,7 +235,7 @@ module.exports = {
         },
         {
             name: "Stocks",
-            desc: "Stocks. Currently unobtainable, was available for around a day.",
+            desc: "Stocks. Available through lootboxes only. Trading determines its value.",
             value: 0,
             available: false,
             effects: {
@@ -244,7 +244,7 @@ module.exports = {
             id: 5,
         },
         {
-            name: "Miku Figure.",
+            name: "Miku Figure",
             desc: "Collectible Award.",
             value: 500000,
             available: true,
@@ -255,7 +255,7 @@ module.exports = {
             id: 100,
         },
         {
-            name: "Miku Plaque.",
+            name: "Miku Plaque",
             desc: "Collectible Award.",
             value: 5000000,
             available: true,
@@ -266,7 +266,7 @@ module.exports = {
             id: 101,
         },
         {
-            name: "Miku Medal.",
+            name: "Miku Medal",
             desc: "Collectible Award.",
             value: 10000000,
             available: true,
@@ -277,7 +277,7 @@ module.exports = {
             id: 102,
         },
         {
-            name: "Miku Trophy.",
+            name: "Miku Trophy",
             desc: "Collectible Award.",
             value: 50000000,
             available: true,
@@ -309,13 +309,23 @@ module.exports = {
         },
         {
             name: "Lootbox 1",
-            desc: "Lootbox. Doesn't work at the moment.",
+            desc: "Open this lootbox to see whats inside!",
             value: 100000,
             available: true,
             effects: {
-                consumable: false,
+                consumable: true,
             },
             id: 200,
+        },
+        {
+            name: "Lootbox 2",
+            desc: "Open this second lootbox to see whats inside!",
+            value: 1000000,
+            available: true,
+            effects: {
+                consumable: true,
+            },
+            id: 201,
         },
         {
             name: "THE END OF HATSUNE MIKU",

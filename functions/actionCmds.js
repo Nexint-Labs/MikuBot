@@ -8,6 +8,21 @@ const fundb = new Sequelize('database', 'user', 'password', {
     storage: 'fundb.sqlite',
 });
 
+const action = fundb.define('action', {
+    userId: {
+        type: Sequelize.STRING,
+    },
+    actionId: {
+        type: Sequelize.STRING,
+    },
+    type: {
+        type: Sequelize.STRING,
+    },
+    value: {
+        type: Sequelize.INTEGER,
+    },
+});
+
 const hugs = fundb.define('hugs', {
     userId: {
         type: Sequelize.STRING,
@@ -122,6 +137,8 @@ const optOutAction = async function (interaction) {
         await punch.sync();
         await kill.sync();
 
+        await action.sync();
+
         // destroy fun commands
         await hugs.destroy({ where: { userId: interaction.user.id } })
         await hugs.destroy({ where: { huggedId: interaction.user.id } })
@@ -139,6 +156,10 @@ const optOutAction = async function (interaction) {
         await punch.destroy({ where: { punchId: interaction.user.id } })
         await kill.destroy({ where: { userId: interaction.user.id } })
         await kill.destroy({ where: { killId: interaction.user.id } })
+
+
+        await action.destroy({ where: { userId: interaction.user.id } })
+        await action.destroy({ where: { actionId: interaction.user.id } })
 
         return true;
     } catch (error) {

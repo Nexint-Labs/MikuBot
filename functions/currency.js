@@ -116,13 +116,13 @@ const multi = currency.define('multi', {
     },
 });
 
-const queryBalances = async function() {
+const queryBalances = async function () {
     await balance.sync();
     let balanceUsers = await balance.findAll();
     return balanceUsers;
 }
 
-const queryBanks = async function() {
+const queryBanks = async function () {
     await bank.sync();
     let bankUsers = await bank.findAll();
     return bankUsers;
@@ -374,19 +374,23 @@ const balanceCheck = async function (guildMember) {
             multiplier: 1,
         }
     })
-    if(created){
+    if (created) {
         return balanceUser;
     }
     let save = false;
-    if(balanceUser.value < 0){
+    if (balanceUser.value < 0) {
         balanceUser.value = 0;
         save = true;
     }
-    if(balanceUser.name != guildMember.username){
+    if (balanceUser.name != guildMember.username) {
         balanceUser.name = guildMember.username;
         save = true;
     }
-    if(save){
+    if(Number.isNaN(balanceUser.value)){
+        balanceUser.value = 0;
+        save = true;
+    }
+    if (save) {
         await balanceUser.save();
     }
     return balanceUser;
@@ -404,19 +408,23 @@ const bankCheck = async function (guildMember) {
             maxValue: 1000000,
         }
     })
-    if(created){
+    if (created) {
         return bankUser;
     }
     let save = false;
-    if(bankUser.value < 0){
+    if (bankUser.value < 0) {
         bankUser.value = 0;
         save = true;
     }
-    if(bankUser.name != guildMember.username){
+    if (bankUser.name != guildMember.username) {
         bankUser.name = guildMember.username;
         save = true;
     }
-    if(save){
+    if(Number.isNaN(bankUser.value)){
+        bankUser.value = 0;
+        save = true;
+    }
+    if (save) {
         await bankUser.save();
     }
     return bankUser
@@ -447,11 +455,11 @@ const miscCheck = async function (guildMember) {
         })
     }
     let save = false;
-    if(miscInfo.name != guildMember.username){
+    if (miscInfo.name != guildMember.username) {
         miscInfo.name = guildMember.username;
         save = true;
     }
-    if(save){
+    if (save) {
         await miscInfo.save();
     }
     return miscInfo
@@ -481,11 +489,11 @@ const workCheck = async function (guildMember) {
         })
     }
     let save = false;
-    if(workInfo.name != guildMember.username){
+    if (workInfo.name != guildMember.username) {
         workInfo.name = guildMember.username;
         save = true;
     }
-    if(save){
+    if (save) {
         await workInfo.save();
     }
     return workInfo
@@ -518,6 +526,15 @@ const expGain = async function (guildMember) {
 
 const reset = async function () {
     await currency.truncate();
+}
+
+const resetBalances = async function () {
+    await balance.destroy({
+        truncate: true, // Empties the entire 'User' table
+    });
+    await bank.destroy({
+        truncate: true, // Empties the entire 'User' table
+    });
 }
 
 /*
@@ -561,7 +578,7 @@ const convNameToID = async function (name) {
             name: name
         }
     })
-    if(balanceUser === null){
+    if (balanceUser === null) {
         return null;
     } else {
         return balanceUser.userId
@@ -586,4 +603,5 @@ module.exports = {
     queryBalances,
     queryBanks,
     convNameToID,
+    resetBalances,
 };

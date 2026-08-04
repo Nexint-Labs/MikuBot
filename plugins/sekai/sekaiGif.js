@@ -10,7 +10,7 @@ module.exports = {
     cooldown: 5,
     data: new SlashCommandBuilder()
         .setName('gif-pjsk')
-        .setDescription('Pulls a Project Sekai gif! (WIP / V2)')
+        .setDescription('Pulls a Project Sekai gif!')
 		.addStringOption(option =>
 			option
 				.setName('character')
@@ -45,6 +45,16 @@ module.exports = {
 		await interaction.deferReply({
 			withResponse: true,
 		});
+
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
 
         // Check for klipy key
         if (klipyKey == "") {

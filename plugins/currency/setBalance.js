@@ -18,6 +18,10 @@ module.exports = {
 			option
 				.setName('coins')
 				.setDescription('The coin amount. Defaults to 0.'))
+		.addIntegerOption(option =>
+			option
+				.setName('zeros')
+				.setDescription('The amount of zeroes behind.'))
 		.setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 	async execute(interaction) {
 		await interaction.deferReply();
@@ -28,7 +32,7 @@ module.exports = {
 			});
 			return;
 		}
-		if (interaction.user.id != devID) {
+		if (interaction.user.id != devID && false) { // turning off the gatekeep
 			await interaction.editReply({
 				content: "You are not the developer of this bot. This incident will be reported.",
 				flags: MessageFlags.Ephemeral
@@ -48,16 +52,19 @@ module.exports = {
 			return;
 		}
 		let balanceUser = await balanceCheck(guildMember);
-		let newBal = interaction.options.getInteger("coins");
-		if (newBal === null) {
-			newBal = 0;
+		
+		let transfer;
+		if (interaction.options.getInteger("zeros") === null) {
+			transfer = interaction.options.getInteger("coins");
+		} else {
+			transfer = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
 		}
-		balanceUser.value = newBal;
+		balanceUser.value = transfer;
 		await balanceUser.save();
-		newBal = await abbrevBalance(newBal);
-		let msg = `Set ${balanceUser.name}'s balance to ${newBal.displayValue} coins.`;
+		transfer = await abbrevBalance(transfer);
+		let msg = `Set ${balanceUser.name}'s balance to ${transfer.displayValue} coins.`;
 		if (guildMember.id == interaction.user.id) {
-			msg = `Set your balance to ${newBal.displayValue} coins.`;
+			msg = `Set your balance to ${transfer.displayValue} coins.`;
 		}
 		if (devMode) {
 			msg += "\n-# " + devMsg;

@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, MessageFlags, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { embed } = require('../../functions/embed.js');
-const { devID } = require("../../config.js");
+const { devMode, devID } = require("../../config.js");
+const { botName } = require('../../config.js');
 
 module.exports = {
 	cooldown: 3,
@@ -16,11 +17,30 @@ module.exports = {
 			flags: MessageFlags.Ephemeral,
 		});
 
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
+
 		// Begin help menu
 		let helpArray = [];
 		if (interaction.user.id == devID || interaction.user.id == "978666464225681469") {
 			helpArray.push("**Bot Owner commands:**");
 			helpArray.push("- No extra commands available at the moment.");
+		}
+
+		if(devMode){
+			helpArray.push("**How to use Dev Commands:**");
+			helpArray.push("- You need administrator permissions on this Discord server.");
+			helpArray.push("- Make a new Discord server");
+			helpArray.push(`- Invite ${botName}Bot`);
+			helpArray.push("- Set your balance and go wild!");
+
 		}
 
 		// Currency stuff
@@ -49,6 +69,7 @@ module.exports = {
 		// Fun stuff
 		helpArray.push("**Fun commands:**");
 		helpArray.push("-Vocaloid Gifs-");
+		helpArray.push("- /gif-voca: Sends a vocaloid gif");
 		helpArray.push("- /miku: Sends a Miku gif.");
 		helpArray.push("- /teto: Sends a Teto gif.");
 		helpArray.push("- /luka: Sends a Luka gif.");
@@ -59,6 +80,7 @@ module.exports = {
 
 		// Action Commands
 		helpArray.push("-Action Gifs-");
+		helpArray.push("- /action: Does an action");
 		helpArray.push("- /boop: Boops someone!");
 		helpArray.push("- /hug: Hugs someone!");
 		helpArray.push("- /pat: Pats someone!");
@@ -90,7 +112,7 @@ module.exports = {
 		helpArray.push("- /data-opt-out: Opt out towards data collection.");
 		helpArray.push("- /ping: Checks ping of all related clusters.");
 		helpArray.push("- /support: Link to our support server.");
-		helpArray.push("- /updatelog: Update log for MikuBot.");
+		helpArray.push(`- /updatelog: Update log for ${botName}Bot.`);
 
 		// Silly stuff
 		helpArray.push("**Silly commands:**");
@@ -185,7 +207,7 @@ module.exports = {
 			} catch (error) {
 
 				// Interaction Collector Errors
-				if (error.name == "Error [InteractionCollectorError]") {
+				if (error.name.toLowerCase().includes("[InteractionCollectorError]".toLowerCase())) {
 					if (response.resource.message.components[0] !== undefined) {
 						// Map over the components in the action row and disable each one
 						const disabledComponents = response.resource.message.components[0].components.map(component => {

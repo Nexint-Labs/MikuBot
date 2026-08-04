@@ -5,15 +5,31 @@ const { version, versionID, mikuVer, mikuChannel } = require('../../config.js');
 const { client, latestVersion } = require('../../bot.js');
 const { embed } = require('../../functions/embed.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
+const { botName } = require('../../config.js');
 
 module.exports = {
 	cooldown: 5,
 	data: new SlashCommandBuilder()
 		.setName('info')
-		.setDescription('Info about the bot!')
+		.setDescription(`Info about ${botName}bot!`)
 		.setIntegrationTypes([0, 1])
 		.setContexts([0, 1, 2]),
 	async execute(interaction) {
+		// Defer reply
+		const response = await interaction.deferReply({
+			withResponse: true,
+			flags: MessageFlags.Ephemeral,
+		});
+
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
 		
 		// bot version
 		let outputMsg;
@@ -63,31 +79,32 @@ module.exports = {
 
 		// begin message
 		let msg = "";
-		msg = msg + `Miku runs under a heavily modified instance of OpenBot, an open-source all in one moderation bot!\n\n`;
+		msg += `${botName} runs under a heavily modified instance of OpenBot (now archived), an open-source all in one moderation bot!\n\n`;
 
 		// bot version
-		msg = msg + `**Bot Version:**\n`;
-		msg = msg + `Miku Version: ${mikuVer}-${mikuChannel} (More development to come!)\n`
-		msg = msg + `OpenBot version: ${version} (Version ID: ${versionID}) / Latest version ID: ${latestVersion}.\n${outputMsg}\n\n`;
+		msg += `**Bot Version:**\n`;
+		msg += `${botName} Version: ${mikuVer}-${mikuChannel} (More development to come!)\n`
+		msg += `OpenBot version: ${version} (Version ID: ${versionID}) / Latest version ID: ${latestVersion}.\n${outputMsg}\n\n`;
 
 		// curency stats
-		msg = msg + `**Currency Stats:**\n`;
-		msg = msg + `Currency Members: ${balances.length} (${banks.length} bank accounts)\n`;
-		msg = msg + `Total Balance: ${(await abbrevBalance(totalBalance)).displayValue}\n`;
-		msg = msg + `Total Banks: ${(await abbrevBalance(totalBank)).displayValue}\n`;
-		msg = msg + `Total Net (excl. items): ${(await abbrevBalance(totalBalance + totalBank)).displayValue}\n\n`;
+		msg += `**Currency Stats:**\n`;
+		msg += `Currency Members: ${balances.length} (${banks.length} bank accounts)\n`;
+		msg += `Total Balance: ${(await abbrevBalance(totalBalance)).displayValue}\n`;
+		msg += `Total Banks: ${(await abbrevBalance(totalBank)).displayValue}\n`;
+		msg += `Total Net (excl. items): ${(await abbrevBalance(totalBalance + totalBank)).displayValue}\n\n`;
 
 		// stats
-		msg = msg + `**Bot Stats:**\n`;
-		msg = msg + `Members: ${members}\nGuilds: ${guilds.reduce((prev, val) => prev + val, 0)}\n`;
-		msg = msg + `Current Shard Guilds: ${shardGuilds}\n`;
-		msg = msg + `"Real" members: ${totalMembers.length}\n`;
-		msg = msg + `Active members (14d): ${activeUsers}\n`;
-		msg = msg + `Total commands used: ${commands.value}\n`;
-		msg = msg + `Real commands used: ${realCommands}\n`;
-		msg = msg + `Commands used (past day): ${cmdsDay}\n`;
+		msg += `**Bot Stats:**\n`;
+		msg += `Members: ${members}\n`;
+		msg += `Guilds: ${guilds.reduce((prev, val) => prev + val, 0)}\n`
+		msg += `Current Shard Guilds: ${shardGuilds}\n`;
+		msg += `"Real" members: ${totalMembers.length}\n`;
+		msg += `Active members (14d): ${activeUsers}\n`;
+		msg += `Total commands used: ${commands.value}\n`;
+		msg += `Real commands used: ${realCommands}\n`;
+		msg += `Commands used (past day): ${cmdsDay}\n`;
 		msg = await embed("Info", msg, null, null);
-		await interaction.reply({
+		await interaction.editReply({
 			embeds: [msg],
 			flags: MessageFlags.Ephemeral
 		});

@@ -91,6 +91,13 @@ const { Client, Collection, Events, ActivityType } = require('discord.js');
 const { clientId, token, version, intents, partials, logFormat, versionID, botActivity, botStatus, botURL, botType, fileCount, botName } = require('./config.js');
 const fetch = (url, init) => import('node-fetch').then(module => module.default(url, init));
 
+try {
+	process.chdir(__dirname);
+	console.log(`New directory: ${process.cwd()}`);
+} catch (err) {
+	console.error(`Error changing directory: ${err}`);
+}
+
 // Create files if they don't exist.
 var dirs = ['./logs', './plugins', './preload'];
 for (let i = 0; i < dirs.length; i++) {

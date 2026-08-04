@@ -7,7 +7,7 @@ const { embed } = require('../../functions/embed.js');
 const { devMode, devMsg, devID } = require('../../config.js');
 
 module.exports = {
-	cooldown: 1,
+	cooldown: 5,
 	data: new SlashCommandBuilder()
 		.setName('blackjack')
 		.setDescription('Play blackjack. WIP.')
@@ -32,6 +32,16 @@ module.exports = {
 		const response = await interaction.deferReply({
 			withResponse: true,
 		});
+
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
 
 		// setup some variables
 		let guildMember = interaction.user;
@@ -77,6 +87,10 @@ module.exports = {
 			});
 			return;
 		}
+
+		// pre-emptive transfer
+		balanceUser.value -= transfer;
+		await balanceUser.save();
 
 		// get card
 		let deck = [];
@@ -154,6 +168,8 @@ module.exports = {
 
 		// lost or not
 		let lost = null;
+		let transferred = false;
+		let newCoinAmt;
 
 		// hit till 17 or 5 cards exceeded
 		while (dealer.cardTotal < 17 && dealer.cards.length < 5) {
@@ -186,22 +202,22 @@ module.exports = {
 			}
 
 			// set lost value
-			if(player.cards.length >= 5 && player.cardTotal <= 21){
+			if (player.cards.length >= 5 && player.cardTotal <= 21) {
 				lost = false;
 			} else if (player.cardTotal > 21) {
-				if(dealer.cardTotal > 21){
+				if (dealer.cardTotal > 21) {
 					lost = "tie";
 				} else {
 					lost = true;
 				}
 			} else if (player.cardTotal == 21) {
-				if(dealer.cardTotal == 21){
+				if (dealer.cardTotal == 21) {
 					lost = "tie";
 				} else {
 					lost = false;
 				}
 			} else if (stand) {
-				if(dealer.cardTotal > 21){
+				if (dealer.cardTotal > 21) {
 					lost = false;
 				} else if (dealer.cardTotal > player.cardTotal) {
 					lost = true;
@@ -213,24 +229,31 @@ module.exports = {
 			}
 
 			// define values for the text
-			let newCoinAmt;
 			let level = 0;
 
 			// set balance
-			if (lost === true) {
-				balanceUser.value -= transfer;
-				// save
-				await balanceUser.save();
-				newCoinAmt = await abbrevBalance(balanceUser.value);
-				level = await expGain(guildMember);
-			} else if (lost === false) {
-				balanceUser.value += transfer;
-				// save
-				await balanceUser.save();
-				newCoinAmt = await abbrevBalance(balanceUser.value);
-				level = await expGain(guildMember);
-			} else if(lost === "tie"){
-				newCoinAmt = await abbrevBalance(balanceUser.value);
+			if (transferred == false) {
+				if (lost === true) {
+					newCoinAmt = await abbrevBalance(balanceUser.value);
+					level = await expGain(guildMember);
+					transferred = true;
+				} else if (lost === false) {
+					balanceUser = await balanceCheck(guildMember);
+					balanceUser.value += transfer * 2;
+					// save
+					await balanceUser.save();
+					newCoinAmt = await abbrevBalance(balanceUser.value);
+					level = await expGain(guildMember);
+					transferred = true;
+				} else if (lost === "tie") {
+					balanceUser = await balanceCheck(guildMember);
+					balanceUser.value += transfer;
+					// save
+					await balanceUser.save();
+					transferred = true;
+					newCoinAmt = await abbrevBalance(balanceUser.value);
+					level = await expGain(guildMember);
+				}
 			}
 
 			// display the output text
@@ -238,7 +261,7 @@ module.exports = {
 
 				// lose text
 				if (shortened) {
-					msg = `You have lost ${(await abbrevBalance(transfer)).displayValue} coins.\n\nDealer: ${dealercards} (${dealer.cardTotal})\nPlayer: ${playercards} (${player.cardTotal})\n\nNew bank balance: ${newCoinAmt.displayValue}`;
+					msg = `You have lost ${(await abbrevBalance(transfer)).displayValue} coins.\n\nDealer: ${dealercards} (${dealer.cardTotal})\nPlayer: ${playercards} (${player.cardTotal})\n\nNew balance: ${newCoinAmt.displayValue}`;
 				} else {
 					msg = `You have lost ${transfer} coins.\n\nDealer: ${dealercards} (${dealer.cardTotal})\nPlayer: ${playercards} (${player.cardTotal})\n\nNew bank balance: ${newCoinAmt.value}`;
 				}
@@ -246,7 +269,7 @@ module.exports = {
 
 				// win text
 				if (shortened) {
-					msg = `You have won ${(await abbrevBalance(transfer)).displayValue} coins.\n\nDealer: ${dealercards} (${dealer.cardTotal})\nPlayer: ${playercards} (${player.cardTotal})\n\nNew bank balance: ${newCoinAmt.displayValue}`;
+					msg = `You have won ${(await abbrevBalance(transfer)).displayValue} coins.\n\nDealer: ${dealercards} (${dealer.cardTotal})\nPlayer: ${playercards} (${player.cardTotal})\n\nNew balance: ${newCoinAmt.displayValue}`;
 				} else {
 					msg = `You have won ${transfer} coins.\n\nDealer: ${dealercards} (${dealer.cardTotal})\nPlayer: ${playercards} (${player.cardTotal})\n\nNew bank balance: ${newCoinAmt.value}`;
 				}
@@ -254,9 +277,9 @@ module.exports = {
 
 				// tied text
 				if (shortened) {
-					msg = `You have tied against the bot, and have not gained or lost anything.\n\nDealer: ${dealercards} (${dealer.cardTotal})\nPlayer: ${playercards} (${player.cardTotal})\n\nNew bank balance: ${newCoinAmt.displayValue}`;
+					msg = `You have tied against the bot, and have not gained or lost anything.\n\nDealer: ${dealercards} (${dealer.cardTotal})\nPlayer: ${playercards} (${player.cardTotal})\n\nNew balance: ${newCoinAmt.displayValue}`;
 				} else {
-					msg = `You have tied against the bot, and have not gained or lost anything.\n\nDealer: ${dealercards} (${dealer.cardTotal})\nPlayer: ${playercards} (${player.cardTotal})\n\nNew bank balance: ${newCoinAmt.value}`;
+					msg = `You have tied against the bot, and have not gained or lost anything.\n\nDealer: ${dealercards} (${dealer.cardTotal})\nPlayer: ${playercards} (${player.cardTotal})\n\nNew balance: ${newCoinAmt.value}`;
 				}
 			} else {
 				if (shortened) {
@@ -273,6 +296,7 @@ module.exports = {
 			if (devMode) {
 				msg += "\n-# " + devMsg;
 			}
+			msg += "\n\n-# Legal disclaimer: **I do not endorse underage gambling. Use this command responsibly.**";
 
 			// return embed
 			return await embed("Blackjack", msg, null, null);
@@ -351,7 +375,7 @@ module.exports = {
 					await blackjackRefresh();
 					return;
 				}
-				
+
 				// hit
 				if (confirmation.customId == "hit") {
 					pickCard(playerCards);
@@ -384,7 +408,7 @@ module.exports = {
 			} catch (error) {
 
 				// Interaction Collector Errors
-				if (error.name == "Error [InteractionCollectorError]") {
+				if (error.name.toLowerCase().includes("[InteractionCollectorError]".toLowerCase())) {
 					if (response.resource.message.components[0] !== undefined) {
 						// Map over the components in the action row and disable each one
 						const disabledComponents = response.resource.message.components[0].components.map(component => {

@@ -31,7 +31,19 @@ const abbrevBalance = async function (coins) {
     // interaction.member is the GuildMember object, which represents the user in the specific guild
     let coinCount = coins;
     let coinValue = coinCount;
-    let coinValues = ['K', 'M', 'B', 'T', 'Q', 'QT', 'S', 'SP', 'O', 'N', 'D', 'UD', 'DD', 'TD', 'QD', 'QND', 'SD', 'SPD', 'OD', 'ND', 'VT', 'UVT', 'DVT', 'TVT', 'QVT', 'QNVT', 'SVT', 'SPVT', 'OVT', 'NVT', 'T']
+    let coinValues = ['K', 'M', 'B', 'T', 'Q', 'QT', 'S', 'SP', 'O', 'N',
+        'D', 'UD', 'DD', 'TD', 'QD', 'QND', 'SD', 'SPD', 'OD', 'ND',
+        'VT', 'UVT', 'DVT', 'TVT', 'QVT', 'QNVT', 'SVT', 'SPVT', 'OVT', 'NVT',
+        'TT', 'UTT', 'DTT', 'TTT', 'QTT', 'QNTT', 'STT', 'SPTT', 'OTT', 'NTT', 
+        'QRT', 'UQT', 'DQT', 'TQT', 'QQT', 'QNQT', 'SQT', 'SPQT', 'OQT', 'NQT', 
+        'QTT', 'UQTT', 'DQTT', 'TQTT', 'QQTT', 'QNQTT', 'SQTT', 'SPQTT', 'OQTT', 'NQTT', 
+        'ST', 'UST', 'DST', 'TSR', 'QST', 'QNST', 'SST', 'SPST', 'OST', 'NST', 
+        'SPT', 'USPT', 'DSPT', 'TSPT', 'QSPT', 'QNSPT', 'SSPT', 'SPSPT', 'OSPT', 'NSPT', 
+        'OT', 'UOT', 'DOT', 'TOT', 'QOT', 'QNOT', 'SOT', 'SPOT', 'OOT', 'NOT', 
+        'NT', 'UNT', 'DNT', 'TNT', 'QNT', 'QNNT', 'SNT', 'SPNT', 'ONT', 'NNT', 
+        'DT', 'UDT', 'DDT', 'TDT', 'QDT', 'QNDT', 'SDT', 'SPDT', 'ODT', 'NDT', 
+        '' // this is when the coin value is infinity
+    ]
     let j = 0;
     coinCount = coinCount * 100;
     while (coinCount > 99999 && j < coinValues.length) {

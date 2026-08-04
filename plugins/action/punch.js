@@ -60,14 +60,29 @@ module.exports = {
 		.setIntegrationTypes([0, 1])
 		.setContexts([0, 1, 2]),
 	async execute(interaction) {
-		// Check for klipy key
-		if (klipyKey == "") {
-			await interaction.reply({
-				content: "The bot owner didn't set up an API key for tenor.",
-				flags: MessageFlags.Ephemeral
-			});
-			return;
-		}
+        // defer Reply
+		const embedMessage = await interaction.deferReply({
+			withResponse: true,
+		});
+
+        const { isBlacklisted } = require('../../functions/blacklist.js');
+        const { server } = require('../../config.js');
+        if (await isBlacklisted(interaction.user.id, server)) {
+            let msg = await embed("Warning", "You have been blacklisted from all Nexint services.", null, null);
+            await interaction.editReply({
+                embeds: [msg]
+            });
+            return;
+        }
+        
+        // Check for klipy key
+        if (klipyKey == "") {
+            await interaction.editReply({
+                content: "The bot owner didn't set up an API key for Klipy.",
+                flags: MessageFlags.Ephemeral
+            });
+            return;
+        }
 
 		// Opt-out check
 		let optedOut = await optOutChk(interaction.user, interaction.options.getUser("user"));
@@ -118,7 +133,7 @@ module.exports = {
 
 		// Send Embed!
 		const punchEmbed = await embed(title, description, results.url, results.shortURL)
-		const embedMessage = await interaction.reply({
+		await interaction.editReply({
 			embeds: [punchEmbed], withResponse: true
 		});
 
