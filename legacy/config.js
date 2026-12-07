@@ -8,13 +8,13 @@ module.exports = {
     // This config handles the Discord bot.
 
     // Bot stuff, including all API keys.
-    token: "", // Bot Token
-    clientId: "", // Bot Client ID
-    devID: "", // Dev ID
-    devGuild: "", // dev guild ID
-    tenorKey: "", // tenor api key, can leave as is but will result in a lack of tenor functionality - No longer works, left inside for legacy programs.
-    klipyKey: "", // klipy api key key - works
-    sekaiToken: "",
+    token: process.env.DISCORD_TOKEN ?? "", // Bot Token
+    clientId: process.env.DISCORD_CLIENT_ID ?? "", // Bot Client ID
+    devID: process.env.DEV_ID ?? "", // Dev ID
+    devGuild: process.env.DEV_GUILD_ID ?? "", // dev guild ID
+    tenorKey: process.env.TENOR_API_KEY ?? "", // tenor api key, can leave as is but will result in a lack of tenor functionality - No longer works, left inside for legacy programs.
+    klipyKey: process.env.KLIPY_API_KEY ?? "", // klipy api key key - works
+    sekaiToken: process.env.SEKAI_TOKEN ?? "",
     intents: [ // All of the bot's permissions
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
@@ -63,10 +63,10 @@ module.exports = {
     // There was supposed to be an auto mod API, but that uh... doesnt exist.
     // This is an OpenBot remnant.
     autoModAPI: false,
-    autoModAPIToken: "",
+    autoModAPIToken: process.env.AUTOMOD_API_TOKEN ?? "",
 
     // Invite log channel (optional)
-    inviteChannelID: "",
+    inviteChannelID: process.env.INVITE_CHANNEL_ID ?? "",
 
     // Emojis
     typeEmoji: "",
@@ -78,9 +78,9 @@ module.exports = {
     port: 3000,
 
     // Server
-    server: "", // no slash at the end
-    serverToken: "",
-    header: "",
+    server: process.env.NEXAPI_URL ?? "", // no slash at the end
+    serverToken: process.env.NEXAPI_TOKEN ?? "",
+    header: process.env.NEXAPI_HEADER ?? "",
     delay: 300, // delay before checking servers (caching)
 
     // General settings
