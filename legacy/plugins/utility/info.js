@@ -40,7 +40,7 @@ module.exports = {
 		} else if (latestVersion < versionID) {
 			outputMsg = `${versionID - latestVersion} commits ahead.`;
 		} else {
-			outputMsg = `Running the latest version.`;
+			outputMsg = `Legacy build; update checking disabled.`;
 		}
 
 		// build variables

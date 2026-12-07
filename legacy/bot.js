@@ -67,28 +67,7 @@ const pluginFolders = fs.readdirSync(pluginPath);
 let count = 0;
 
 // Update checker
-const getUpdateVersion = async () => {
-	try {
-		if (!safeMode) {
-			const update = await fetch('https://raw.githubusercontent.com/Nexints/open-bot/refs/heads/main/config.js');
-			const tmp = await update.text();
-			let version = 0;
-			for (let i = 0; i < tmp.split("\n").length; i++) {
-				if (tmp.split("\n")[i].includes("versionID")) {
-					version = tmp.split("\n")[i].replace(/\D/g, "");
-				}
-			}
-			return version;
-		}
-		console.log("[" + DateFormatter.format(Date.now()) + '] [WARN] Safe mode is on. Version checking will not occur.');
-		return 0;
-	} catch (error) {
-		console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An error happened while trying to check for updates!`);
-		console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] Likely caused by the bot being unable to access Github. Full stack trace:`);
-		console.error(error);
-		return 0;
-	}
-};
+
 
 if (verbose) {
 	console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Scanning for javascript files to preload...');
@@ -145,7 +124,7 @@ console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Be aware that I a
 		sendDataIntervalMS: 60e3
 	})
 
-	let latestVersion = await getUpdateVersion();
+	const latestVersion = require('./config.js').versionID;
 
 	// Export some of the constants and functions that may be needed by other files.
 	// This acts as an endpoint for other plugins to use.
@@ -274,8 +253,11 @@ console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Be aware that I a
 	await delay(1000);
 
 	// Login to the bot
-	client.login(token);
-})();
+	await client.login(token);
+})().catch(error => {
+	console.error('MikuBot startup failed:', error);
+	process.exit(1);
+});
 
 // Parses functions that happen asyncronously when the bot finishes starting. Handles update checks, etc.
 const asyncFunctions = async () => {

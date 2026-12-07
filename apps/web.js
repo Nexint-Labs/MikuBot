@@ -1,5 +1,5 @@
 const express = require("express");
-const { port } = require("../config.js");
+const { port } = require("../legacy/config.js");
 const { log } = require("@nexint/lumina/core/log.mjs");
 
 let server = null;

@@ -116,12 +116,8 @@ module.exports = {
             },
         });
 
-        work.sync();
-        balance.sync();
-        bank.sync();
-        miscinfo.sync();
-        items.sync();
-        multi.sync();
+        await currency.sync();
+        await currency.close();
         console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Currency DBs loaded!`);
     }
 }

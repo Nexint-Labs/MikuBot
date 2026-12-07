@@ -5,7 +5,7 @@ const {
     AutoResharderManager
 } = require("discord-hybrid-sharding");
 
-const { token } = require("../config.js");
+const { token } = require("../legacy/config.js");
 const { log } = require("@nexint/lumina/core/log.mjs");
 
 let manager = null;
@@ -17,7 +17,7 @@ module.exports = {
 
     async execute() {
         manager = new ClusterManager(
-            path.join(__dirname, "../bot.js"),
+            path.join(__dirname, "../legacy/bot.js"),
             {
                 totalShards: "auto",
                 totalClusters: 1,

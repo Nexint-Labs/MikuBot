@@ -122,15 +122,8 @@ module.exports = {
             },
         });
 
-        hugs.sync();
-        pat.sync();
-        hello.sync();
-        boop.sync();
-        notify.sync();
-        poke.sync();
-        punch.sync();
-        kill.sync();
-        action.sync();
+        await fundb.sync();
+        await fundb.close();
         console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Fun DBs loaded!`);
     }
 }
