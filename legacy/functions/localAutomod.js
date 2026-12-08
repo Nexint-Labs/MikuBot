@@ -70,6 +70,29 @@ const warnUser = async function (msg, reason) {
     await moderateContainer(msg.client, msg.guildId, "warn", reason, msg, msg.client.user, msg.author, result.case.caseId);
 };
 
+const isValidSpamConfig = function (config) {
+    if (!config) {
+        return false;
+    }
+
+    const thresholds = [
+        config.log,
+        config.delete,
+        config.warn,
+        config.window
+    ];
+
+    if (!thresholds.every(value => Number.isSafeInteger(value) && value > 0)) {
+        return false;
+    }
+
+    if (config.log > config.delete || config.delete > config.warn) {
+        return false;
+    }
+
+    return config.warn <= 100 && config.window <= 60;
+};
+
 const moderateMessage = async function (msg, isEdit = false) {
     if (!msg.guild || !msg.author || msg.author.bot || typeof msg.content !== "string") {
         return;
@@ -86,26 +109,96 @@ const moderateMessage = async function (msg, isEdit = false) {
             if (!msg.member?.bannable) {
                 return;
             }
-            await msg.member.ban({ reason: "Triggered server honeypot.", deleteMessageSeconds: 0 });
-            const shim = { guildId: msg.guildId, user: msg.client.user };
-            const result = await createModerationCase(shim, "ban", msg.author.id, "Triggered server honeypot.");
+
+            const reason = "Triggered server honeypot.";
+            await msg.member.ban({
+                reason,
+                deleteMessageSeconds: 0
+            });
+
+            // Complete the softban before attempting any local database writes.
+            let unbanned = false;
+
             try {
-                await msg.guild.bans.remove(msg.author.id, "Honeypot automatic unban.");
-                await createModerationCase(shim, "unban", msg.author.id, "Honeypot automatic unban.");
-                await moderateContainer(msg.client, msg.guildId, "honeypot", "Member softbanned.", msg, msg.client.user, msg.author, result.case?.caseId);
+                await msg.guild.bans.remove(
+                    msg.author.id,
+                    "Honeypot automatic unban."
+                );
+
+                unbanned = true;
             } catch (error) {
                 console.error("Automatic unban failed:", error);
-                await moderateContainer(msg.client, msg.guildId, "honeypot", "Automatic unban failed. Manual intervention required.", msg, msg.client.user, msg.author, result.case?.caseId);
+            }
+
+            // Remove only the triggering message, not the member's message history.
+            if (msg.deletable) {
+                try {
+                    await msg.delete();
+                } catch (error) {
+                    console.error("Honeypot message deletion failed:", error);
+                }
+            }
+
+            const shim = {
+                guildId: msg.guildId,
+                user: msg.client.user
+            };
+
+            const banReason = reason + (
+                unbanned ? " (Softban)" : " (Automatic unban failed)"
+            );
+
+            let caseId = null;
+
+            try {
+                const result = await createModerationCase(
+                    shim,
+                    "ban",
+                    msg.author.id,
+                    banReason
+                );
+
+                if (result.error) {
+                    console.error("Honeypot case creation failed:", result.desc);
+                } else {
+                    caseId = result.case.caseId;
+                }
+            } catch (error) {
+                console.error("Honeypot case creation failed:", error);
+            }
+
+            if (unbanned) {
+                try {
+                    const result = await createModerationCase(
+                        shim,
+                        "unban",
+                        msg.author.id,
+                        "Honeypot automatic unban."
+                    );
+
+                    if (result.error) {
+                        console.error("Honeypot unban case creation failed:", result.desc);
+                    }
+                } catch (error) {
+                    console.error("Honeypot unban case creation failed:", error);
+                }
+
+                await moderateContainer(msg.client, msg.guildId, "honeypot", "Member softbanned.", msg, msg.client.user, msg.author, caseId);
+            } else {
+                await moderateContainer(msg.client, msg.guildId, "honeypot", "Automatic unban failed. Manual intervention required.", msg, msg.client.user, msg.author, caseId);
             }
         } finally {
-            delete pending[key];
+            // Ignore already queued messages from the same member.
+            setTimeout(() => {
+                delete pending[key];
+            }, 5000).unref();
         }
         return;
     }
 
     let reason = null;
     let formalWarning = false;
-    if (!isEdit && config.spam) {
+    if (!isEdit && isValidSpamConfig(config.spam)) {
         const result = trackSpam(msg, config.spam);
         if (result.log) {
             await moderateContainer(msg.client, msg.guildId, "spam", "Potential spam: " + result.count + " messages.", msg, msg.client.user, msg.author);
