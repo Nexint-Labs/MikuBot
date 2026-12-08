@@ -45,6 +45,7 @@ module.exports = {
         let guildMember = interaction.user;
         let value = await optOutIntChk(guildMember);
         if (value == -1) {
+            await require('../../functions/marriage.js').deleteMarriageData(interaction.user.id);
             await interaction.editReply({
                 content: "You are already opted out. This command does not work.",
                 flags: MessageFlags.Ephemeral
@@ -120,6 +121,7 @@ module.exports = {
                     await optOut.create({
                         author: interaction.user.id,
                     });
+                    await require('../../functions/marriage.js').deleteMarriageData(interaction.user.id);
                     msg = await embed("Opt out", "Opted out from data collection! - Note that your ID is still stored to opt you out.\n\n-# Certain services will not work for you. Moderation functions and notification settings in this bot still require your username and / or ID.", null, null);
                     await confirmation.update({
                         embeds: [msg],
