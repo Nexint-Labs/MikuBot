@@ -303,10 +303,11 @@ module.exports = {
                 let bought = await buyItem(itemList[item].id, guildMember, qty);
 
                 // Holdover from previous code. This should not be run, but a safeguard regardless.
-                if (bought === false) {
+                if (!bought) {
                     // Send message
                     await confirmation.update({
-                        content: `You don't have enough money.`,
+                        content: bought === false ? "You don't have enough money." : "Invalid item, quantity or purchase cost.",
+                        embeds: [],
                         components: [],
                     })
                     return;

@@ -6,8 +6,8 @@ const { optOutIntChk } = require("./optOutIntChk.js");
 
 const useItem = async function (itemList, interaction, qty, confirmation, guildMember) {
     const item = await convItem(itemList.name);
-    if (guildMember.id !== interaction.user.id || await optOutIntChk(guildMember) === -1 || !item || !item.effects.consumable || !Number.isSafeInteger(qty) || qty < 1 || qty > 1000000) {
-        await confirmation.update({content: "Invalid item or quantity (maximum 1 million).", embeds: [], components: []});
+    if (guildMember.id !== interaction.user.id || await optOutIntChk(guildMember) === -1 || !item || !item.effects.consumable || !Number.isSafeInteger(qty) || qty < 1 || ((item.id === 200 || item.id === 201) && qty > 1000000)) {
+        await confirmation.update({content: "Invalid item or quantity (lootboxes limited to 1 million).", embeds: [], components: []});
         return;
     }
     await confirmation.deferUpdate();

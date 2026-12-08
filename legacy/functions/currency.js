@@ -185,7 +185,7 @@ const updateMulti = async function (guildMember, transaction) {
 
 const consumeItem = async function (guildMember, id, qty, rewards) {
     const item = await convItem(id);
-    if (!item || !item.effects.consumable || !Number.isSafeInteger(qty) || qty < 1 || qty > 1000000) throw new Error("Invalid item or quantity");
+    if (!item || !item.effects.consumable || !Number.isSafeInteger(qty) || qty < 1 || ((item.id === 200 || item.id === 201) && qty > 1000000)) throw new Error("Invalid item or quantity");
     await balanceCheck(guildMember);
     if (item.id === 3) await bankCheck(guildMember);
     return currency.transaction({type: Sequelize.Transaction.TYPES.IMMEDIATE}, async transaction => {
@@ -208,6 +208,7 @@ const consumeItem = async function (guildMember, id, qty, rewards) {
         } else if (item.id === 3) {
             const account = await bank.findOne({where: {userId: guildMember.id}, transaction});
             const gain = Math.round(500000 * (0.9 + Math.random() / 5) * qty);
+            if (!Number.isFinite(account.maxValue + gain)) throw new Error("Bank capacity overflow");
             await account.increment("maxValue", {by: gain, transaction});
             message = "Bank capacity increased by " + gain.toLocaleString() + ".";
         } else if (item.id === 200 || item.id === 201) {
@@ -255,7 +256,7 @@ const buyItem = async function (id, guildMember, qty) {
     const item = await convItem(id);
     if (!item || !item.available) return undefined;
     const cost = item.value * qty;
-    if (!Number.isSafeInteger(qty) || qty < 1 || qty > 1000000 || !Number.isSafeInteger(cost) || cost < 0) return false;
+    if (!Number.isSafeInteger(qty) || qty < 1 || !Number.isFinite(cost) || cost < 0) return undefined;
     await balanceCheck(guildMember);
     return currency.transaction({type: Sequelize.Transaction.TYPES.IMMEDIATE}, async transaction => {
         const user = await balance.findOne({where: {userId: guildMember.id}, transaction});
