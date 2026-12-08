@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, bankCheck } = require('../../functions/currency.js');
+const { moveBankBalance } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
 const { embed } = require('../../functions/embed.js');
@@ -54,50 +54,20 @@ module.exports = {
 		}
 
 		// get the balance and bank values
-		let userBalance = await balanceCheck(interaction.user);
-		let bankBalance = await bankCheck(interaction.user);
-		let transfer;
-		if (interaction.options.getInteger("zeros") === null) {
-			transfer = interaction.options.getInteger("coins");
-		} else {
-			transfer = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
-		}
-		if (interaction.options.getString("all") === "true") {
-			transfer = userBalance.value;
-		}
-		if (transfer === null || isNaN(transfer)) {
-			transfer = 0;
-		}
-
-		// check if coins is enough
-		if (transfer > userBalance.value) {
-			let userEmbed = await embed("Deposit", "You have insufficient funds to perform this action.", null, null);
-			await interaction.editReply({
-				embeds: [userEmbed]
-			});
-			return;
-		}
-
-		// make sure coins dont overflow
-		if (transfer > bankBalance.maxValue - bankBalance.value) {
-			transfer = bankBalance.maxValue - bankBalance.value;
-		}
-
-		// check if trying to deposit less than 0 coins
-		if (transfer < 0) {
-			let userEmbed = await embed("Deposit", "You can't deposit less than 0 coins.", null, null);
-			await interaction.editReply({
-				embeds: [userEmbed]
-			});
-			return;
-		}
-
-		// perform action and save
-		userBalance.value -= transfer;
-		bankBalance.value += transfer;
-		await userBalance.save();
-		await bankBalance.save();
-		transfer = await abbrevBalance(transfer);
+		const result = await moveBankBalance(
+            interaction.user,
+            "deposit",
+            interaction.options.getInteger("coins"),
+            interaction.options.getInteger("zeros"),
+            interaction.options.getString("all") === "true"
+        );
+        if (result.error) {
+            await interaction.editReply({ embeds: [await embed("Deposit", result.error, null, null)] });
+            return;
+        }
+        const { userBalance, bankBalance } = result;
+        let transfer = result.transfer;
+        transfer = await abbrevBalance(transfer);
 
 		// shortened?
 		let shortened = true;
@@ -121,7 +91,7 @@ module.exports = {
 		}
 
 		// embed
-		userEmbed = await embedBuild();
+		let userEmbed = await embedBuild();
 
 		// analytics
 		addCommandsUsed(interaction.user);

@@ -711,6 +711,121 @@ const expGain = async function (guildMember) {
     return level;
 };
 
+// Resolve a transfer amount using the legacy coins / zeros / all options.
+const transferAmount = function (coins, zeros, all, available) {
+    if (all) {
+        return available;
+    }
+    if (!Number.isSafeInteger(coins) || coins <= 0) {
+        return null;
+    }
+    if (zeros === null || zeros === undefined) {
+        zeros = 0;
+    }
+    if (!Number.isSafeInteger(zeros) || zeros < 0 || zeros > 308) {
+        return null;
+    }
+    const amount = coins * Math.pow(10, zeros);
+    if (!Number.isFinite(amount) || amount <= 0) {
+        return null;
+    }
+    return amount;
+};
+
+const moveBankBalance = async function (user, direction, coins, zeros, all) {
+    if (await optOutIntChk(user) === -1) {
+        return { error: "You are opted out. Balance commands will not work." };
+    }
+    return await withTransaction(async transaction => {
+        const userBalance = await balanceCheck(user, transaction);
+        const bankBalance = await bankCheck(user, transaction);
+        let source = userBalance;
+        let destination = bankBalance;
+
+        if (direction === "withdraw") {
+            source = bankBalance;
+            destination = userBalance;
+        } else if (direction !== "deposit") {
+            throw new Error("Invalid bank operation.");
+        }
+
+        let transfer = transferAmount(coins, zeros, all, source.value);
+        if (!Number.isFinite(transfer) || transfer <= 0) {
+            return { error: "Please enter a positive amount of coins." };
+        }
+        if (transfer > source.value) {
+            return { error: "You have insufficient funds to perform this action." };
+        }
+        if (direction === "deposit") {
+            transfer = Math.min(transfer, Math.max(0, bankBalance.maxValue - bankBalance.value));
+        }
+        if (transfer <= 0) {
+            return { error: "Your bank has no available capacity." };
+        }
+        if (!Number.isFinite(destination.value + transfer)) {
+            return { error: "The resulting balance is too large." };
+        }
+
+        await source.update({ value: source.value - transfer }, { transaction });
+        await destination.update({ value: destination.value + transfer }, { transaction });
+
+        return { userBalance, bankBalance, transfer };
+    });
+};
+
+const payUser = async function (sender, recipient, amount) {
+    if (sender.id === recipient.id || !Number.isFinite(amount) || amount <= 0) {
+        return { error: "Invalid payment." };
+    }
+    if (await optOutIntChk(sender) === -1 || await optOutIntChk(recipient) === -1) {
+        return { error: "One of you has opted out. Balance commands will not work." };
+    }
+    return await withTransaction(async transaction => {
+        const senderBalance = await balanceCheck(sender, transaction);
+        const recipientBalance = await balanceCheck(recipient, transaction);
+        if (senderBalance.value < amount) {
+            return { error: "You no longer have enough coins to make this payment." };
+        }
+        if (!Number.isFinite(recipientBalance.value + amount)) {
+            return { error: "The recipient's resulting balance is too large." };
+        }
+        await senderBalance.update({ value: senderBalance.value - amount }, { transaction });
+        await recipientBalance.update({ value: recipientBalance.value + amount }, { transaction });
+        return { senderBalance, recipientBalance };
+    });
+};
+
+const transferItems = async function (sender, recipient, id, qty) {
+    const item = await convItem(id);
+    if (!item || sender.id === recipient.id || !Number.isSafeInteger(qty) || qty < 1) {
+        return { error: "Invalid item transfer." };
+    }
+    if (await optOutIntChk(sender) === -1 || await optOutIntChk(recipient) === -1) {
+        return { error: "One of you has opted out." };
+    }
+    return await withTransaction(async transaction => {
+        const name = String(item.id);
+        const source = await itemsdb.findOne({
+            where: { userId: sender.id, name },
+            transaction
+        });
+        if (!source || source.value < qty) {
+            return { error: "You no longer have enough of this item." };
+        }
+        const [destination] = await itemsdb.findOrCreate({
+            where: { userId: recipient.id, name },
+            defaults: { value: 0 },
+            transaction
+        });
+        if (!Number.isFinite(destination.value + qty)) {
+            return { error: "The recipient's inventory is too large." };
+        }
+        await source.update({ value: source.value - qty }, { transaction });
+        await destination.update({ value: destination.value + qty }, { transaction });
+        return { source, destination };
+    });
+};
+
 const reset = async function () {
     await withTransaction(async transaction => {
         for (const model of [balance, bank, miscinfo, work, itemsdb, multi]) {
@@ -785,6 +900,10 @@ module.exports = {
     expGain,
     initCurrency,
     workForCoins,
+    transferAmount,
+    moveBankBalance,
+    payUser,
+    transferItems,
     begForCoins,
     reset,
     buyItem,
