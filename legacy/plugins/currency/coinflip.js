@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, expGain } = require('../../functions/currency.js');
+const { balanceCheck, expGain, transferAmount, settleGame } = require('../../functions/currency.js');
 const { embed } = require('../../functions/embed.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
@@ -67,18 +67,15 @@ module.exports = {
 
 		// find the balance
 		let balanceUser = await balanceCheck(guildMember);
-		let addedCoins;
-		if (interaction.options.getInteger("zeros") === null) {
-			addedCoins = interaction.options.getInteger("coins");
-		} else {
-			addedCoins = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
-		}
-		if (interaction.options.getString("all") === "true") {
-			addedCoins = balanceUser.value;
-		}
-		if (addedCoins === null || isNaN(addedCoins)) {
-			addedCoins = 0;
-		}
+		let addedCoins = transferAmount(
+            interaction.options.getInteger("coins"),
+            interaction.options.getInteger("zeros"),
+            interaction.options.getString("all") === "true",
+            balanceUser.value
+        );
+        if (!Number.isFinite(addedCoins)) {
+            addedCoins = 0;
+        }
 
 		// checks and rng value
 		let rng = Math.random();
@@ -100,6 +97,7 @@ module.exports = {
 		// shortened?
 		let shortened = true;
 
+		const stake = addedCoins;
 		// coinflip logic
 		let coinToss = interaction.options.getString("side");
 		if (rng < 0.5) {
@@ -112,8 +110,12 @@ module.exports = {
 			}
 			addedCoins = addedCoins * -1
 		}
-		balanceUser.value += addedCoins;
-		await balanceUser.save();
+		const settlement = await settleGame(guildMember, stake, addedCoins);
+        if (settlement.error) {
+            await interaction.editReply({ embeds: [await embed("Coinflip", settlement.error, null, null)] });
+            return;
+        }
+        balanceUser = settlement.account;
 
 		// artificial delay to make it look interesting
 		let userEmbed = await embed("Coinflip", `Coinflipping ${(await abbrevBalance(Math.abs(addedCoins))).displayValue} coins [${typeEmoji}]`, null, null);

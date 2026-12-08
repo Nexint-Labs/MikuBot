@@ -826,6 +826,88 @@ const transferItems = async function (sender, recipient, id, qty) {
     });
 };
 
+// Commit a game result against the current balance, not the pre-animation snapshot.
+const settleGame = async function (user, stake, change) {
+    if (!Number.isFinite(stake) || stake < 0 || !Number.isFinite(change) || change < -stake) {
+        return { error: "Invalid game amount." };
+    }
+    if (await optOutIntChk(user) === -1) {
+        return { error: "You have opted out of the economy." };
+    }
+    return await withTransaction(async transaction => {
+        const account = await balanceCheck(user, transaction);
+        if (account.value < stake) {
+            return { error: "You have insufficient funds to perform this action." };
+        }
+        const value = account.value + change;
+        if (!Number.isFinite(value) || value < 0) {
+            return { error: "Invalid resulting balance." };
+        }
+        await account.update({ value }, { transaction });
+        return { account };
+    });
+};
+
+const robUser = async function (sender, target, cost, protectFailedAttempt) {
+    if (sender.id === target.id || target.bot || !Number.isFinite(cost) || cost < 0) {
+        return { error: "Invalid target or robbery cost." };
+    }
+    if (await optOutIntChk(sender) === -1 || await optOutIntChk(target) === -1) {
+        return { error: "One of you has opted out." };
+    }
+
+    return await withTransaction(async transaction => {
+        const balanceUser = await balanceCheck(sender, transaction);
+        const balanceRobbed = await balanceCheck(target, transaction);
+        const miscSender = await miscCheck(sender, transaction);
+        const miscRobbed = await miscCheck(target, transaction);
+
+        if (!miscSender.robbable || !miscRobbed.robbable) {
+            return { error: "One of you has opted out from being robbed." };
+        }
+        if (balanceRobbed.value <= 0) {
+            return { error: "You can't steal from anyone who has 0 coins." };
+        }
+        const now = Math.floor(Date.now() / 1000);
+        const nextSteal = Number(miscRobbed.lastRobbed) + 86400;
+        if (now < nextSteal) {
+            return { error: "This user has already been stolen from in the past day. You may rob them again <t:" + nextSteal + ":R>." };
+        }
+        if (balanceUser.value < cost) {
+            return { error: "You have insufficient funds to perform this action." };
+        }
+
+        const rng = Math.random();
+        let addedCoins = 0;
+        let senderValue = balanceUser.value;
+        let targetValue = balanceRobbed.value;
+
+        if (rng < 0.5) {
+            senderValue -= cost;
+            targetValue += cost;
+        } else if (rng < 0.9) {
+            addedCoins = Math.floor(targetValue / (4 + Math.random() * 6));
+            senderValue += addedCoins;
+            targetValue -= addedCoins;
+        } else {
+            addedCoins = targetValue;
+            senderValue += addedCoins;
+            targetValue = 0;
+        }
+
+        if (!Number.isFinite(senderValue) || !Number.isFinite(targetValue)) {
+            return { error: "The resulting balance is too large." };
+        }
+
+        await balanceUser.update({ value: senderValue }, { transaction });
+        await balanceRobbed.update({ value: targetValue }, { transaction });
+        if (rng >= 0.5 || protectFailedAttempt) {
+            await miscRobbed.update({ lastRobbed: now }, { transaction });
+        }
+        return { balanceUser, balanceRobbed, addedCoins, rng };
+    });
+};
+
 const reset = async function () {
     await withTransaction(async transaction => {
         for (const model of [balance, bank, miscinfo, work, itemsdb, multi]) {
@@ -890,6 +972,8 @@ module.exports = {
     moveBankBalance,
     payUser,
     transferItems,
+    settleGame,
+    robUser,
     begForCoins,
     reset,
     buyItem,
