@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, queryMulti, updateMulti } = require('../../functions/currency.js');
+const { balanceCheck, setManualMultiplier } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
 const { devMode, devMsg, devGuild } = require('../../config.js');
@@ -29,7 +29,7 @@ module.exports = {
 			});
 			return;
 		}
-		if (interaction.guild.id != devGuild) {
+		if (interaction.guildId !== devGuild || !interaction.guildId || !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
 			await interaction.editReply({
 				content: "You are not the developer of this bot. This incident will be reported.",
 				flags: MessageFlags.Ephemeral
@@ -49,17 +49,13 @@ module.exports = {
 			return;
 		}
 		let balanceUser = await balanceCheck(guildMember);
-		const amount = interaction.options.getNumber("multiplier");
+        const amount = interaction.options.getNumber("multiplier");
         if (!Number.isFinite(amount) || amount <= 0) {
-            await interaction.editReply({content: "Multiplier must be positive."});
+            await interaction.editReply({ content: "Multiplier must be positive." });
             return;
         }
-        const row = await queryMulti(guildMember, "manual", amount, "manual", null);
-        row.value = 1;
-        row.expire = null;
-        await row.save();
-        balanceUser.multiplier = await updateMulti(guildMember);
-		let multiplier = await abbrevBalance(balanceUser.multiplier);
+        balanceUser.multiplier = await setManualMultiplier(guildMember, amount);
+        let multiplier = await abbrevBalance(balanceUser.multiplier);
 		let msg = `Set ${balanceUser.name}'s multiplier to ${multiplier.displayValue}.`;
 		if (guildMember.id == interaction.user.id) {
 			msg = `Set your multiplier to ${multiplier.displayValue}.`

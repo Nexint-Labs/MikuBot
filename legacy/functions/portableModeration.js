@@ -131,10 +131,12 @@ const liftModerationCase = async function (interaction, caseId) {
 
 const querySettings = async function (guildId) {
     await init();
-    const rows = await Settings.findAll({ where: { guildId }, raw: true });
+    const rows = await Settings.findAll({ where: { guildId } });
     const settings = Object.create(null);
     for (const row of rows) {
-        settings[row.name] = row.value;
+        if (row.value !== null) {
+            settings[row.name] = row.value;
+        }
     }
     return settings;
 };

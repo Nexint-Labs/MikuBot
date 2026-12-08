@@ -168,20 +168,80 @@ const queryMulti = async function (guildMember, name, multiplier, findName, expi
 }
 
 const updateMulti = async function (guildMember, transaction) {
-    const rows = await multi.findAll({where: {userId: guildMember.id}, transaction});
+    if (!transaction) {
+        await multi.sync();
+        await balanceCheck(guildMember);
+        return await currency.transaction({ type: Sequelize.Transaction.TYPES.IMMEDIATE }, async transaction => {
+            return await updateMulti(guildMember, transaction);
+        });
+    }
+
+    const where = { userId: guildMember.id };
+    const user = await balance.findOne({ where, transaction });
+    const rows = await multi.findAll({ where, transaction });
+    let hasManual = false;
     let multiplier = 1;
+
+    // Preserve the previous global multiplier on accounts with no effect records.
+    // Once initialized, the permanent manual row prevents expired boosts being restored.
     for (const row of rows) {
+        if (row.name === "manual") {
+            hasManual = true;
+        }
         if (row.expire != null && row.expire <= Date.now()) {
-            await row.destroy({transaction});
+            await row.destroy({ transaction });
         } else if (row.value > 0 && Number.isFinite(row.multi) && row.multi > 0) {
             multiplier *= row.multi;
         }
     }
-    if (!Number.isFinite(multiplier)) throw new Error("Invalid multiplier");
-    const user = await balance.findOne({where: {userId: guildMember.id}, transaction});
-    if (user) await user.update({multiplier}, {transaction});
+
+    if (!hasManual) {
+        let base = 1;
+        if (rows.length === 0 && Number.isFinite(user?.multiplier) && user.multiplier > 0) {
+            base = user.multiplier;
+        }
+        await multi.create({
+            userId: guildMember.id,
+            name: "manual",
+            value: 1,
+            multi: base,
+            expire: null
+        }, { transaction });
+        multiplier *= base;
+    }
+
+    if (!Number.isFinite(multiplier)) {
+        throw new Error("Invalid multiplier");
+    }
+    if (user) {
+        await user.update({ multiplier }, { transaction });
+    }
     return multiplier;
-}
+};
+
+const setManualMultiplier = async function (guildMember, amount) {
+    if (!Number.isFinite(amount) || amount <= 0) {
+        throw new Error("Multiplier must be positive and finite.");
+    }
+    await multi.sync();
+    await balanceCheck(guildMember);
+    return await currency.transaction({ type: Sequelize.Transaction.TYPES.IMMEDIATE }, async transaction => {
+        const where = { userId: guildMember.id, name: "manual" };
+        const row = await multi.findOne({ where, transaction });
+        if (row) {
+            await row.update({ value: 1, multi: amount, expire: null }, { transaction });
+        } else {
+            await multi.create({
+                userId: guildMember.id,
+                name: "manual",
+                value: 1,
+                multi: amount,
+                expire: null
+            }, { transaction });
+        }
+        return await updateMulti(guildMember, transaction);
+    });
+};
 
 const consumeItem = async function (guildMember, id, qty, rewards) {
     const item = await convItem(id);
@@ -196,6 +256,7 @@ const consumeItem = async function (guildMember, id, qty, rewards) {
         let message = "";
         const effect = item.effects.multiplier;
         if (effect) {
+            await updateMulti(guildMember, transaction);
             let boost = await multi.findOne({where: {userId: guildMember.id, name: effect.name}, transaction});
             const now = Date.now();
             let expire = now + effect.duration * qty;
@@ -623,6 +684,7 @@ module.exports = {
     queryItemName,
     queryMulti,
     updateMulti,
+    setManualMultiplier,
     consumeItem,
     optOutCurrency,
     queryBalances,
