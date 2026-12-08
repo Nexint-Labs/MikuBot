@@ -31,14 +31,14 @@ const errorFunction = function (err, origin) {
 	console.log(origin);
 }
 process.on('uncaughtException', async (err, origin) => {
-	if (err.code == "EPIPE") {
+	if (err?.code == "EPIPE") {
 		process.exit(0);
 	}
 	console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] A critical, unhandled error happened in the server software.`);
 	errorFunction(err, origin);
 });
 process.on("unhandledRejection", async (err, origin) => {
-	if (err.code == "EPIPE") {
+	if (err?.code == "EPIPE") {
 		process.exit(0);
 	}
 	console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An unhandled rejection happened.`);
@@ -154,7 +154,13 @@ console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Be aware that I a
 					if (verbose) {
 						console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Pushing the command "${command.data.name}" in "${filePath}" to JSON.`);
 					}
-					commands.push(command.data.toJSON());
+					const data = command.data.toJSON();
+                    for (const existing of commands) {
+                        if (existing.name === data.name && (existing.type ?? 1) === (data.type ?? 1)) {
+                            throw new Error("Duplicate Discord command: " + data.name);
+                        }
+                    }
+                    commands.push(data);
 				} else if (!('execute' in command || 'help' in command || 'command' in command || 'messageCreate' in command || 'post' in command || 'config' in command)) {
 					console.log("[" + DateFormatter.format(Date.now()) + `] [WARN] The command at ${filePath} is not a valid plugin file.`);
 				}
@@ -201,7 +207,7 @@ console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Be aware that I a
 				if (verbose) {
 					console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Loading the JS file "${commandList[i]}".`);
 				}
-				command.execute();
+				await command.execute();
 			} else if ('help' in command) {
 				if (verbose) {
 					console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Adding the JS file "${commandList[i]}" to the console help menu.`);

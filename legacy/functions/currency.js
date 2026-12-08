@@ -850,32 +850,18 @@ Output: true/false depending if opt out worked
 */
 const optOutCurrency = async function (interaction) {
     try {
-
-        // sync currency
-        await currency.sync();
-        await balance.sync();
-        await bank.sync();
-        await miscinfo.sync();
-        await work.sync();
-        await itemsdb.sync();
-        await multi.sync();
-
-        // destroy currency
-        await balance.destroy({ where: { userId: interaction.user.id } })
-        await bank.destroy({ where: { userId: interaction.user.id } })
-        await miscinfo.destroy({ where: { userId: interaction.user.id } })
-        await work.destroy({ where: { userId: interaction.user.id } })
-        await itemsdb.destroy({ where: { userId: interaction.user.id } })
-        await multi.destroy({ where: { userId: interaction.user.id } })
-
+        const userId = interaction.user.id;
+        await withTransaction(async transaction => {
+            for (const model of [balance, bank, miscinfo, work, itemsdb, multi]) {
+                await model.destroy({ where: { userId }, transaction });
+            }
+        });
         return true;
     } catch (error) {
-        console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An error has occured while trying to opt out ${interaction.user}.`);
-        console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] Full stack trace:`);
-        console.log(error);
+        console.error("Failed to remove currency data:", error);
         return false;
     }
-}
+};
 
 const convNameToID = async function (name) {
     await balance.sync();

@@ -44,12 +44,24 @@ module.exports = {
         }
         let guildMember = interaction.user;
         let value = await optOutIntChk(guildMember);
-        if (value == -1) {
-            await require('../../functions/marriage.js').deleteMarriageData(interaction.user.id);
-            await interaction.editReply({
-                content: "You are already opted out. This command does not work.",
-                flags: MessageFlags.Ephemeral
-            });
+        const cleanup = async function () {
+            await optOut.sync();
+            await optOut.findOrCreate({ where: { author: interaction.user.id } });
+
+            const actions = await optOutAction(interaction);
+            const currency = await optOutCurrency(interaction);
+            const usage = await optOutUsageData(interaction);
+            await require("../../functions/marriage.js").deleteMarriageData(interaction.user.id);
+
+            if (!actions || !currency || !usage) {
+                return "You are opted out, but some stored data could not be removed. Run /data-opt-out again to retry.";
+            }
+            return "Opted out from data collection! - Note that your ID is still stored to opt you out.\n\n-# Certain services will not work for you. Moderation functions and notification settings in this bot still require your username and / or ID.";
+        };
+
+        if (value === -1) {
+            const description = await cleanup();
+            await interaction.editReply({ embeds: [await embed("Opt out", description, null, null)] });
             return;
         }
 
@@ -78,62 +90,10 @@ module.exports = {
             const confirmation = await response.resource.message.awaitMessageComponent({ filter: collectorFilter, time: 30_000 });
 
             if (confirmation.customId === 'confirm') {
-                try {
-
-                    // opt out action commands
-                    let optOutValue = await optOutAction(interaction);
-                    if (optOutValue == false) {
-                        msg = await embed("Opt out", "Something went wrong while trying to opt you out. Contact @Nexint on Discord, and send a screenshot of this message with the timestamp and date.\n-#Where this happened: Opting-out action cmds.", null, null);
-                        await confirmation.update({
-                            embeds: [msg],
-                            components: [],
-                            flags: MessageFlags.Ephemeral,
-                            withResponse: true,
-                        });
-                        return;
-                    }
-
-                    // opt out currency
-                    optOutValue = await optOutCurrency(interaction);
-                    if (optOutValue == false) {
-                        msg = await embed("Opt out", "Something went wrong while trying to opt you out. Contact @Nexint on Discord, and send a screenshot of this message with the timestamp and date.\n-#Where this happened: Opting-out action cmds.", null, null);
-                        await confirmation.update({
-                            embeds: [msg],
-                            components: [],
-                            flags: MessageFlags.Ephemeral,
-                            withResponse: true,
-                        });
-                        return;
-                    }
-                    // opt out usage data
-                    optOutValue = await optOutUsageData(interaction);
-                    if (optOutValue == false) {
-                        msg = await embed("Opt out", "Something went wrong while trying to opt you out. Contact @Nexint on Discord, and send a screenshot of this message with the timestamp and date.\n-#Where this happened: Opting-out user data.", null, null);
-                        await confirmation.update({
-                            embeds: [msg],
-                            components: [],
-                            flags: MessageFlags.Ephemeral,
-                            withResponse: true,
-                        });
-                        return;
-                    }
-
-                    await optOut.create({
-                        author: interaction.user.id,
-                    });
-                    await require('../../functions/marriage.js').deleteMarriageData(interaction.user.id);
-                    msg = await embed("Opt out", "Opted out from data collection! - Note that your ID is still stored to opt you out.\n\n-# Certain services will not work for you. Moderation functions and notification settings in this bot still require your username and / or ID.", null, null);
-                    await confirmation.update({
-                        embeds: [msg],
-                        components: [],
-                        flags: MessageFlags.Ephemeral,
-                        withResponse: true,
-                    });
-                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${interaction.user.id} has opted out.`);
-                }
-                catch (error) {
-                    throw error;
-                }
+                await confirmation.deferUpdate();
+                const description = await cleanup();
+                msg = await embed("Opt out", description, null, null);
+                await confirmation.editReply({ embeds: [msg], components: [] });
             } else if (confirmation.customId === 'cancel') {
 
                 msg = await embed("Opt out", "Opt-out cancelled.", null, null);
