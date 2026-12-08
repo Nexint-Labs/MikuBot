@@ -5,23 +5,7 @@ const { client } = require('../../bot.js');
 module.exports = {
 	async execute() {
 		client.on(Events.InteractionCreate, async interaction => {
-			if (interaction.isAutocomplete()) {
-                try {
-                    const handler = client.commands.get(interaction.commandName);
-                    if (handler?.autocomplete) {
-                        await handler.autocomplete(interaction);
-                    } else {
-                        await interaction.respond([]);
-                    }
-                } catch (error) {
-                    console.error("Autocomplete failed:", error);
-                    if (!interaction.responded) {
-                        await interaction.respond([]).catch(() => {});
-                    }
-                }
-                return;
-            }
-            if (!interaction.isChatInputCommand() && !interaction.isContextMenuCommand()) return;
+			if (!interaction.isChatInputCommand() && !interaction.isContextMenuCommand()) return;
 			const command = client.commands.get(interaction.commandName);
 
 			if (!command) {
@@ -50,16 +34,14 @@ module.exports = {
 			}
 
 			timestamps.set(interaction.user.id, now);
-			setTimeout(() => timestamps.delete(interaction.user.id), cooldownAmount).unref();
+			setTimeout(() => timestamps.delete(interaction.user.id), cooldownAmount);
 
 			try {
 				await command.execute(interaction);
 			} catch (error) {
 				try {
-					let userEmbed = await embed("Error", "Something went wrong while trying to process a command! Please check the console logs.", null, null);
-					if (interaction.deferred && !interaction.replied) {
-						await interaction.editReply({ embeds: [userEmbed], components: [] });
-					} else if (interaction.replied) {
+					let userEmbed = await embed("Error", "Something went wrong while trying to process a command! Please check the console logs.\nError: " + error, null, null);
+					if (interaction.replied || interaction.deferred) {
 						await interaction.followUp({ embeds: [userEmbed], flags: MessageFlags.Ephemeral });
 					} else {
 						await interaction.reply({ embeds: [userEmbed], flags: MessageFlags.Ephemeral });
@@ -67,7 +49,9 @@ module.exports = {
 					console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An error happened while processing a command!`);
 					console.error(error);
 				}
-				catch (replyError) { console.error(replyError); }
+				catch (error) {
+					throw (error);
+				}
 			}
 		});
 	}

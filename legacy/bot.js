@@ -31,14 +31,14 @@ const errorFunction = function (err, origin) {
 	console.log(origin);
 }
 process.on('uncaughtException', async (err, origin) => {
-	if (err?.code == "EPIPE") {
+	if (err.code == "EPIPE") {
 		process.exit(0);
 	}
 	console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] A critical, unhandled error happened in the server software.`);
 	errorFunction(err, origin);
 });
 process.on("unhandledRejection", async (err, origin) => {
-	if (err?.code == "EPIPE") {
+	if (err.code == "EPIPE") {
 		process.exit(0);
 	}
 	console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An unhandled rejection happened.`);
@@ -53,10 +53,6 @@ const { spawn } = require('child_process');
 const { Client, Collection, Events, ActivityType } = require('discord.js');
 const { ClusterClient, getInfo, AutoResharderClusterClient } = require('discord-hybrid-sharding');
 const { clientId, token, intents, partials, botActivity, botStatus, botURL, botType } = require('./config.js');
-const {
-    isCommandEnabled,
-    validateCommandLimits
-} = require('./functions/commandRegistry.js');
 
 // More constants that may depend on folders existing.
 const helpMenu = [];
@@ -152,38 +148,22 @@ console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Be aware that I a
 			const commandFiles = fs.readdirSync(commandsPath).filter(file => file.endsWith('.js'));
 			for (const file of commandFiles) {
 				const filePath = path.join(commandsPath, file);
+				commandList.push(filePath);
 				const command = require(filePath);
 				if ('data' in command && 'execute' in command) {
 					if (verbose) {
 						console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Pushing the command "${command.data.name}" in "${filePath}" to JSON.`);
 					}
-					const data = command.data.toJSON();
-
-                    if (!isCommandEnabled(data)) {
-                        console.log("[" + DateFormatter.format(Date.now()) + "] [INFO] Skipping redundant command: " + data.name);
-                        continue;
-                    }
-
-                    for (const existing of commands) {
-                        if (existing.name === data.name && (existing.type ?? 1) === (data.type ?? 1)) {
-                            throw new Error("Duplicate Discord command: " + data.name);
-                        }
-                    }
-                    commands.push(data);
+					commands.push(command.data.toJSON());
 				} else if (!('execute' in command || 'help' in command || 'command' in command || 'messageCreate' in command || 'post' in command || 'config' in command)) {
 					console.log("[" + DateFormatter.format(Date.now()) + `] [WARN] The command at ${filePath} is not a valid plugin file.`);
 				}
-
-				commandList.push(filePath);
 			}
 		}
 	}
 	if (verbose) {
 		console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Cached ${commands.length} commands.`);
 	}
-
-    const commandCounts = validateCommandLimits(commands);
-    console.log("[" + DateFormatter.format(Date.now()) + "] [INFO] Registering " + commandCounts[1] + "/100 slash commands, " + commandCounts[2] + "/5 user commands and " + commandCounts[3] + "/5 message commands.");
 
 	const data = await rest.put(
 		Routes.applicationCommands(clientId),
@@ -221,7 +201,7 @@ console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Be aware that I a
 				if (verbose) {
 					console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Loading the JS file "${commandList[i]}".`);
 				}
-				await command.execute();
+				command.execute();
 			} else if ('help' in command) {
 				if (verbose) {
 					console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Adding the JS file "${commandList[i]}" to the console help menu.`);

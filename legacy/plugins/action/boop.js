@@ -1,4 +1,3 @@
-const { gainAction } = require("../../functions/actionCounter.js");
 const Sequelize = require('sequelize');
 const { dmNotify } = require('../../functions/notify.js');
 const { SlashCommandBuilder, MessageFlags, InteractionContextType } = require('discord.js');
@@ -88,11 +87,29 @@ module.exports = {
 		// Description?
 		let description = `One of you has opted out of data collection.\n-# Via Klipy API.`;
 		if (!optedOut) {
-            findboop = await gainAction(boop, {
-                userId: interaction.user.id,
-                boopId: interaction.options.getUser("user").id
-            });
-            description = `${interaction.user.displayName} has booped ${interaction.options.getUser("user").displayName} ${findboop.value} time(s)! ༼ つ ◕_◕ ༽つ\n-# Via Klipy API.`;
+			findboop = await boop.findOne({
+				where: {
+					userId: interaction.user.id,
+					boopId: interaction.options.getUser("user").id
+				}
+			});
+			if (findboop === null) {
+				await boop.create({
+					userId: interaction.user.id,
+					boopId: interaction.options.getUser("user").id,
+					value: 1
+				});
+				findboop = await boop.findOne({
+					where: {
+						userId: interaction.user.id,
+						boopId: interaction.options.getUser("user").id
+					}
+				});
+			} else {
+				findboop.value += 1;
+				await findboop.save();
+			}
+			description = `${interaction.user.displayName} has booped ${interaction.options.getUser("user").displayName} ${findboop.value} time(s)! ༼ つ ◕_◕ ༽つ\n-# Via Klipy API.`;
 		}
 
 		// Title?

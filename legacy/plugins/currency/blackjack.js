@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, expGain, transferAmount, settleGame } = require('../../functions/currency.js');
+const { balanceCheck, expGain } = require('../../functions/currency.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { embed } = require('../../functions/embed.js');
@@ -59,15 +59,18 @@ module.exports = {
 
 		// balance check
 		let balanceUser = await balanceCheck(guildMember);
-		let transfer = transferAmount(
-            interaction.options.getInteger("coins"),
-            interaction.options.getInteger("zeros"),
-            interaction.options.getString("all") === "true",
-            balanceUser.value
-        );
-        if (!Number.isFinite(transfer)) {
-            transfer = 0;
-        }
+		let transfer;
+		if (interaction.options.getInteger("zeros") === null) {
+			transfer = interaction.options.getInteger("coins");
+		} else {
+			transfer = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
+		}
+		if (interaction.options.getString("all") === "true") {
+			transfer = balanceUser.value;
+		}
+		if (transfer === null || isNaN(transfer)) {
+			transfer = 0;
+		}
 		if (transfer > balanceUser.value) {
 			let userEmbed = await embed("Blackjack", "You have insufficient funds to perform this action.", null, null);
 			await interaction.editReply({
@@ -86,12 +89,8 @@ module.exports = {
 		}
 
 		// pre-emptive transfer
-		const settlement = await settleGame(guildMember, transfer, -transfer);
-        if (settlement.error) {
-            await interaction.editReply({ embeds: [await embed("Blackjack", settlement.error, null, null)] });
-            return;
-        }
-        balanceUser = settlement.account;
+		balanceUser.value -= transfer;
+		await balanceUser.save();
 
 		// get card
 		let deck = [];
@@ -109,7 +108,7 @@ module.exports = {
 		const pickCard = async function (cardDeck) {
 			let cardPicked = Math.floor(Math.random() * deck.length);
 			cardDeck.push(deck[cardPicked]);
-			deck.splice(cardPicked, 1);
+			deck.pop(cardPicked);
 			return;
 		}
 
@@ -239,20 +238,18 @@ module.exports = {
 					level = await expGain(guildMember);
 					transferred = true;
 				} else if (lost === false) {
-					const payout = await settleGame(guildMember, 0, transfer * 2);
-                    if (payout.error) {
-                        throw new Error(payout.error);
-                    }
-                    balanceUser = payout.account;
+					balanceUser = await balanceCheck(guildMember);
+					balanceUser.value += transfer * 2;
+					// save
+					await balanceUser.save();
 					newCoinAmt = await abbrevBalance(balanceUser.value);
 					level = await expGain(guildMember);
 					transferred = true;
 				} else if (lost === "tie") {
-					const payout = await settleGame(guildMember, 0, transfer);
-                    if (payout.error) {
-                        throw new Error(payout.error);
-                    }
-                    balanceUser = payout.account;
+					balanceUser = await balanceCheck(guildMember);
+					balanceUser.value += transfer;
+					// save
+					await balanceUser.save();
 					transferred = true;
 					newCoinAmt = await abbrevBalance(balanceUser.value);
 					level = await expGain(guildMember);

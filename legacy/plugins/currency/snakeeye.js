@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, expGain, transferAmount, settleGame } = require('../../functions/currency.js');
+const { balanceCheck, expGain } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { embed } = require('../../functions/embed.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
@@ -29,7 +29,7 @@ module.exports = {
 				)),
 	async execute(interaction) {
 		let guildMember = interaction.user;
-		const response = await interaction.deferReply({ withResponse: true });
+		await interaction.deferReply();
 
         const { isBlacklisted } = require('../../functions/blacklist.js');
         const { server } = require('../../config.js');
@@ -49,15 +49,18 @@ module.exports = {
 			return;
 		}
 		let balanceUser = await balanceCheck(guildMember);
-		let addedCoins = transferAmount(
-            interaction.options.getInteger("coins"),
-            interaction.options.getInteger("zeros"),
-            interaction.options.getString("all") === "true",
-            balanceUser.value
-        );
-        if (!Number.isFinite(addedCoins)) {
-            addedCoins = 0;
-        }
+		let addedCoins;
+		if (interaction.options.getInteger("zeros") === null) {
+			addedCoins = interaction.options.getInteger("coins");
+		} else {
+			addedCoins = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
+		}
+		if (interaction.options.getString("all") === "true") {
+			addedCoins = balanceUser.value;
+		}
+		if (addedCoins === null || isNaN(addedCoins)) {
+			addedCoins = 0;
+		}
 		if (addedCoins <= 0) {
 			let userEmbed = await embed("Snake eyes", "Coin value must be positive.", null, null);
 			await interaction.editReply({
@@ -73,7 +76,6 @@ module.exports = {
 			return;
 		}
 
-		const stake = addedCoins;
 		// snakeeyes logic
 		let rng = Math.ceil(Math.random() * 6);
 		let rng2 = Math.ceil(Math.random() * 6);
@@ -82,12 +84,8 @@ module.exports = {
 		} else if (rng != rng2) {
 			addedCoins *= -1;
 		}
-		const settlement = await settleGame(guildMember, stake, addedCoins);
-        if (settlement.error) {
-            await interaction.editReply({ embeds: [await embed("Snake eyes", settlement.error, null, null)] });
-            return;
-        }
-        balanceUser = settlement.account;
+		balanceUser.value += addedCoins;
+		await balanceUser.save();
 
 		// artificial delay to make it look interesting
 		let userEmbed = await embed("Snake eyes", `Rolling the dice...\n[${typeEmoji}] [${typeEmoji}]`, null, null);

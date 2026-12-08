@@ -46,119 +46,126 @@ const cmdDate = analytics.define('cmddate', {
     },
 });
 
-let ready;
-
-const init = async function () {
-    if (!ready) {
-        ready = analytics.sync().catch(error => {
-            ready = null;
-            throw error;
-        });
-    }
-    await ready;
-};
-
-const withTransaction = async function (execute) {
-    await init();
-    return await analytics.transaction({
-        type: Sequelize.Transaction.TYPES.IMMEDIATE
-    }, execute);
-};
-
-const queryCommand = async function (transaction) {
-    if (!transaction) {
-        return await withTransaction(async transaction => {
-            return await queryCommand(transaction);
-        });
-    }
-    const [command] = await usage.findOrCreate({
-        where: { type: "command" },
-        defaults: { value: 0 },
-        transaction
-    });
-    return command;
-};
-
-const queryUser = async function (member, transaction) {
-    if (!transaction) {
-        if (await optOutChkSingle(member)) {
-            return null;
-        }
-        return await withTransaction(async transaction => {
-            return await queryUser(member, transaction);
-        });
-    }
-
-    const now = String(Date.now());
-    const [user] = await userinfo.findOrCreate({
-        where: { userId: member.id },
-        defaults: {
-            name: member.username,
-            value: 0,
-            registerDate: now,
-            lastUsed: now
-        },
-        transaction
-    });
-
-    await user.update({ name: member.username, lastUsed: now }, { transaction });
-    return user;
-};
-
 const addCommandsUsed = async function (member) {
-    try {
-        if (await optOutChkSingle(member)) {
-            return;
-        }
-        return await withTransaction(async transaction => {
-            const command = await queryCommand(transaction);
-            const user = await queryUser(member, transaction);
-
-            await command.increment("value", { by: 1, transaction });
-            await user.increment("value", { by: 1, transaction });
-            await cmdDate.create({ type: "day", date: String(Date.now()) }, { transaction });
-            await command.reload({ transaction });
-
-            return command;
-        });
-    } catch (error) {
-        // Analytics must not interrupt a successful command.
-        console.error("Failed to record command usage:", error);
+    let command;
+    let user;
+    if (!(await optOutChkSingle(member))) {
+        await addCmd();
+        command = await queryCommand();
+        user = await queryUser(member);
+        user.value += 1;
+        command.value += 1;
+        await command.save();
+        await user.save();
     }
-};
+    return command;
+}
 
+const queryCommand = async function () {
+    await usage.sync();
+    let command = await usage.findOne({
+        where: {
+            type: "command"
+        }
+    });
+    if (command === null) {
+        await usage.create({
+            type: 'command',
+            value: 0
+        });
+        command = await usage.findOne({
+            where: {
+                type: "command"
+            }
+        });
+    }
+    return command;
+}
+
+const queryUser = async function (member) {
+    if (!(await optOutChkSingle(member))) {
+        await userinfo.sync();
+        let user = await userinfo.findOne({
+            where: {
+                userId: member.id
+            }
+        });
+        if (user === null) {
+            await userinfo.create({
+                userId: member.id,
+                name: member.username,
+                value: 0,
+                registerDate: Date.now(),
+                lastUsed: Date.now()
+            });
+            user = await userinfo.findOne({
+                where: {
+                    userId: member.id
+                }
+            });
+        }
+        user.lastUsed = Date.now();
+        if (user.name != member.username) {
+            user.name = member.username;
+        }
+        await user.save();
+        return user;
+    } else {
+        return null;
+    }
+}
 const queryAllUsers = async function () {
-    await init();
-    return await userinfo.findAll();
-};
+    await userinfo.sync();
+    let allUsers = await userinfo.findAll();
+    return allUsers;
+}
 
 const optOutUsageData = async function (interaction) {
     try {
-        await init();
-        await userinfo.destroy({ where: { userId: interaction.user.id } });
+
+        // sync currency
+        await userinfo.sync();
+
+        // destroy currency
+        await userinfo.destroy({ where: { userId: interaction.user.id } })
+
         return true;
-    } catch (error) {
-        console.error("Failed to remove usage data:", error);
+    } catch {
+        console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An error has occured while trying to opt out ${interaction.user}.`);
+        console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] Full stack trace:`);
+        console.log(error);
         return false;
     }
-};
+}
+
+const addCmd = async function () {
+    await cmdDate.sync();
+    await cmdDate.create({
+        type: 'day',
+        date: Date.now()
+    });
+    return;
+}
 
 const queryCmds = async function (type) {
-    return await withTransaction(async transaction => {
-        const cmds = await cmdDate.findAll({ where: { type }, transaction });
-        const cutoff = Date.now() - 86400000;
-        let count = 0;
-
-        for (const cmd of cmds) {
-            if (cmd.type === "day" && Number(cmd.date) < cutoff) {
-                await cmd.destroy({ transaction });
-            } else {
-                count++;
+    await cmdDate.sync();
+    let cmds = await cmdDate.findAll({
+        where: {
+            type: type
+        }
+    });
+    let cmdCount = 0;
+    await cmds.forEach(async (cmd) => {
+        if (cmd.type == "day" && (Date.now() - cmd.date) / (60*60*24 * 1000) > 1) {
+            await cmd.destroy();
+        } else {
+            if (cmd.type == type) {
+                cmdCount += 1;
             }
         }
-        return count;
     });
-};
+    return cmdCount;
+}
 
 module.exports = {
     addCommandsUsed,

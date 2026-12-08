@@ -1,39 +1,34 @@
-const Sequelize = require("sequelize");
+const Sequelize = require('sequelize');
 
-const sequelize = new Sequelize({
-    dialect: "sqlite",
-    storage: "database.sqlite",
-    logging: false
+const sequelize = new Sequelize('database', 'user', 'password', {
+    host: 'localhost',
+    dialect: 'sqlite',
+    logging: false,
+    // SQLite only
+    storage: 'database.sqlite',
 });
 
-const optOut = sequelize.define("optout", {
+const optOut = sequelize.define('optout', {
     author: {
         type: Sequelize.STRING,
-        unique: true
+        unique: true,
     }
 });
 
-let ready;
-
 const optOutIntChk = async function (guildMember, id) {
-    if (!ready) {
-        ready = optOut.sync().catch(error => {
-            ready = null;
-            throw error;
-        });
-    }
-    await ready;
-
-    const row = await optOut.findOne({
-        where: { author: guildMember.id }
-    });
-
-    if (row) {
+    let optedOut = false;
+    const optOutList = await optOut.findAll({ attributes: ['author'] });
+    optOutList.forEach(optOutID => {
+        if (optOutID.author == guildMember.id) {
+            optedOut = true;
+        }
+    })
+    if (optedOut) {
         return -1;
     }
     return 0;
-};
+}
 
 module.exports = {
-    optOutIntChk
+    optOutIntChk,
 };

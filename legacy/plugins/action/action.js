@@ -1,4 +1,3 @@
-const { gainAction } = require("../../functions/actionCounter.js");
 const Sequelize = require('sequelize');
 const { dmNotify } = require('../../functions/notify.js');
 const { SlashCommandBuilder, MessageFlags, InteractionContextType } = require('discord.js');
@@ -53,7 +52,6 @@ module.exports = {
                     { name: 'Wave', value: 'wave' },
                     { name: 'Bonk', value: 'bonk' },
                     { name: 'Squeeze', value: 'squeeze' },
-                    { name: 'Cuddle', value: 'cuddle' },
                 ))
         .addUserOption(option =>
             option
@@ -117,11 +115,18 @@ module.exports = {
         // Description?
         let description = `One of you has opted out of data collection.\n-# Via Klipy API. Outputs are not monitored.`;
         if (!optedOut) {
-            const findAction = await gainAction(action, {
-                userId: interaction.user.id,
-                actionId: interaction.options.getUser("user").id,
-                type: interaction.options.getString("action")
+            const [findAction, created] = await action.findOrCreate({
+                where: {
+                    userId: interaction.user.id,
+                    actionId: interaction.options.getUser("user").id,
+                    type: interaction.options.getString("action"),
+                },
+                defaults: {
+                    value: 0,
+                },
             });
+            findAction.value += 1;
+            await findAction.save();
             description = `${interaction.user.displayName} has ${actionProcessed}'d ${interaction.options.getUser("user").displayName} ${findAction.value} time(s)!\n-# Via Klipy API. Outputs are not monitored.`;
         }
 

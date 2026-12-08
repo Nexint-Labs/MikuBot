@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, expGain, transferAmount, settleGame } = require('../../functions/currency.js');
+const { balanceCheck, expGain } = require('../../functions/currency.js');
 const { embed } = require('../../functions/embed.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
@@ -58,15 +58,18 @@ module.exports = {
 
 		// find the balance
 		let balanceUser = await balanceCheck(guildMember);
-		let addedCoins = transferAmount(
-            interaction.options.getInteger("coins"),
-            interaction.options.getInteger("zeros"),
-            interaction.options.getString("all") === "true",
-            balanceUser.value
-        );
-        if (!Number.isFinite(addedCoins)) {
-            addedCoins = 0;
-        }
+		let addedCoins;
+		if (interaction.options.getInteger("zeros") === null) {
+			addedCoins = interaction.options.getInteger("coins");
+		} else {
+			addedCoins = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
+		}
+		if (interaction.options.getString("all") === "true") {
+			addedCoins = balanceUser.value;
+		}
+		if (addedCoins === null || isNaN(addedCoins)) {
+			addedCoins = 0;
+		}
 
 		// checks and slots values
 		let slotValues = [":tangerine:", ":dollar:", ":fire:", ":heart:", ":gem:"];
@@ -107,16 +110,11 @@ module.exports = {
 				}
 			}
 		}
-		let change = -addedCoins;
-        if (reward) {
-            change += addedCoins * multipliers[slotValue];
-        }
-        const settlement = await settleGame(guildMember, addedCoins, change);
-        if (settlement.error) {
-            await interaction.editReply({ embeds: [await embed("Slots", settlement.error, null, null)] });
-            return;
-        }
-        balanceUser = settlement.account;
+		balanceUser.value -= addedCoins;
+		if (reward) {
+			balanceUser.value += addedCoins * multipliers[slotValue];
+		}
+		await balanceUser.save();
 
 		// artificial delay to make it look interesting
 		let userEmbed = await embed("Slots", `Rolling ${(await abbrevBalance(Math.abs(addedCoins))).displayValue} coins\n\n[${typeEmoji}][${typeEmoji}][${typeEmoji}]`, null, null);

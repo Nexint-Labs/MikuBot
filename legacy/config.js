@@ -1,10 +1,6 @@
 // Pre-requisits. Do not touch these.
 const { GatewayIntentBits, Partials, ActivityType } = require('discord.js');
 let date = new Date();
-const moderationIntents = [];
-if (process.env.MODERATION_INTENTS === 'true') {
-    moderationIntents.push(GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers);
-}
 
 module.exports = {
 
@@ -23,7 +19,7 @@ module.exports = {
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
         GatewayIntentBits.DirectMessages,
-    ].concat(moderationIntents),
+    ],
     partials: [ // All of the bot's partials
         Partials.Channel,
         Partials.Message

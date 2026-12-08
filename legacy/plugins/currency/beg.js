@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { begForCoins, expGain } = require('../../functions/currency.js');
+const { balanceCheck, expGain, updateMulti } = require('../../functions/currency.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { embed } = require('../../functions/embed.js');
@@ -43,6 +43,8 @@ module.exports = {
 		}
 
 		// balance check
+		let balanceUser = await balanceCheck(guildMember);
+            balanceUser.multiplier = await updateMulti(guildMember);
 		let rng = Math.random();
 		let addedCoins;
 		if (rng < 0.1) {
@@ -54,10 +56,19 @@ module.exports = {
 		}
 
 		// multiplier (dev command)
-		const result = await begForCoins(guildMember, addedCoins);
-        const balanceUser = result.balanceUser;
-        addedCoins = result.addedCoins;
-        addedCoins = await abbrevBalance(addedCoins);
+		if (devMode) {
+			addedCoins *= devMultiplier // conversion factor (how much more money it makes)
+		} else {
+			addedCoins *= prodMultiplier // conversion factor (how much more money it makes) - production setting
+		}
+		if (balanceUser.multiplier !== null) {
+			addedCoins *= balanceUser.multiplier
+		}
+		balanceUser.value += addedCoins;
+
+		// save
+		await balanceUser.save();
+		addedCoins = await abbrevBalance(addedCoins);
 		let newCoinAmt = await abbrevBalance(balanceUser.value);
 		let level = await expGain(guildMember);
 
@@ -93,7 +104,7 @@ module.exports = {
 		}
 
 		// embed
-		let userEmbed = await embedBuild();
+		userEmbed = await embedBuild();
 
 		// analytics
 		addCommandsUsed(interaction.user);

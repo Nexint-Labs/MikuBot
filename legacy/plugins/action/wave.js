@@ -1,4 +1,3 @@
-const { gainAction } = require("../../functions/actionCounter.js");
 const Sequelize = require('sequelize');
 const { dmNotify } = require('../../functions/notify.js');
 const { SlashCommandBuilder, MessageFlags, InteractionContextType } = require('discord.js');
@@ -103,11 +102,29 @@ module.exports = {
 		// Description?
 		let description = `One of you has opted out of data collection.\n-# Via Klipy API.`;
 		if (!optedOut) {
-            findhello = await gainAction(hello, {
-                userId: interaction.user.id,
-                helloId: interaction.options.getUser("user").id
-            });
-            description = `${interaction.user.displayName} has waved to ${interaction.options.getUser("user").displayName} ${findhello.value} time(s)! ○( ＾皿＾)っ\n-# Via Klipy API.`;
+			findhello = await hello.findOne({
+				where: {
+					userId: interaction.user.id,
+					helloId: interaction.options.getUser("user").id
+				}
+			});
+			if (findhello === null) {
+				await hello.create({
+					userId: interaction.user.id,
+					helloId: interaction.options.getUser("user").id,
+					value: 1
+				});
+				findhello = await hello.findOne({
+					where: {
+						userId: interaction.user.id,
+						helloId: interaction.options.getUser("user").id
+					}
+				});
+			} else {
+				findhello.value += 1;
+				await findhello.save();
+			}
+			description = `${interaction.user.displayName} has waved to ${interaction.options.getUser("user").displayName} ${findhello.value} time(s)! ○( ＾皿＾)っ\n-# Via Klipy API.`;
 		}
 
 		// Title?

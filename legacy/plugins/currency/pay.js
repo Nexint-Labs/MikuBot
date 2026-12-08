@@ -1,11 +1,29 @@
 const { SlashCommandBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, transferAmount, payUser } = require('../../functions/currency.js');
+const { balanceCheck } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { embed } = require('../../functions/embed.js');
 const { dmNotify } = require('../../functions/notify.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
 const { devMode, devMsg } = require('../../config.js');
+
+const Sequelize = require('sequelize');
+
+const sequelize = new Sequelize('database', 'user', 'password', {
+	host: 'localhost',
+	dialect: 'sqlite',
+	logging: false,
+	// SQLite only
+	storage: 'database.sqlite',
+});
+
+const currency = new Sequelize('database', 'user', 'password', {
+	host: 'localhost',
+	dialect: 'sqlite',
+	logging: false,
+	// SQLite only
+	storage: 'currency.sqlite',
+});
 
 module.exports = {
 	cooldown: 5,
@@ -78,16 +96,19 @@ module.exports = {
 		}
 		let newBalanceUser = await balanceCheck(guildMember);
 		let oldBalanceUser = await balanceCheck(interaction.user);
-		let transfer = transferAmount(
-            interaction.options.getInteger("coins"),
-            interaction.options.getInteger("zeros"),
-            interaction.options.getString("all") === "true",
-            oldBalanceUser.value
-        );
-        if (transfer === null || !Number.isFinite(transfer)) {
-            transfer = 0;
-        }
-        if (transfer > oldBalanceUser.value) {
+		let transfer;
+		if (interaction.options.getInteger("zeros") === null) {
+			transfer = interaction.options.getInteger("coins");
+		} else {
+			transfer = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
+		}
+		if (interaction.options.getString("all") === "true") {
+			transfer = oldBalanceUser.value;
+		}
+		if (transfer === null || isNaN(transfer)) {
+			transfer = 0;
+		}
+		if (transfer > oldBalanceUser.value) {
 			let userEmbed = await embed("Payment", "You have insufficient funds to perform this action.", null, null);
 			await interaction.editReply({
 				embeds: [userEmbed]
@@ -134,15 +155,11 @@ module.exports = {
 			if (confirmation.customId === 'confirm') {
 
 				// Perform action
-				await confirmation.deferUpdate();
-                const payment = await payUser(interaction.user, guildMember, transfer);
-                if (payment.error) {
-                    await confirmation.editReply({ embeds: [await embed("Payment", payment.error, null, null)], components: [] });
-                    return;
-                }
-                oldBalanceUser = payment.senderBalance;
-                newBalanceUser = payment.recipientBalance;
-                transfer = await abbrevBalance(transfer);
+				oldBalanceUser.value -= transfer;
+				newBalanceUser.value += transfer;
+				await oldBalanceUser.save();
+				await newBalanceUser.save();
+				transfer = await abbrevBalance(transfer);
 
 				// Build message
 				let msg = `Gave ${newBalanceUser.name} ${transfer.displayValue} coins.\nYour new balance: ${(await abbrevBalance(oldBalanceUser.value)).displayValue} coins.\nTheir new balance: ${(await abbrevBalance(newBalanceUser.value)).displayValue} coins.`;
@@ -155,15 +172,15 @@ module.exports = {
 
 				// Send message + dmNotify
 				userEmbed = await embed("Payment", msg, null, null);
-				await confirmation.editReply({
+				await confirmation.update({
 					embeds: [userEmbed],
 					components: [],
 					withResponse: true,
 				});
 				let result = await dmNotify(guildMember, `${interaction.user.displayName} has sent you ${transfer.displayValue} coins in the channel ${response.resource.message.url}!\nYour new balance: ${(await abbrevBalance(newBalanceUser.value)).displayValue} coins.`, null, null)
-				if (result !== 0 && result?.code !== 50007) {
-                    console.error("Payment notification failed:", result);
-                }
+				if (result !== 0 && result.rawError.message != "Cannot send messages to this user") {
+					throw result;
+				}
 			} else if (confirmation.customId === 'cancel') {
 
 				// Cancel payment

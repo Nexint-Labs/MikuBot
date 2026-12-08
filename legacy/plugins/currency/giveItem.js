@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { queryItem, convItem, queryItemName, transferItems } = require('../../functions/currency.js');
+const { queryItem, convItem, queryItemName } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
 const { dmNotify } = require('../../functions/notify.js');
@@ -144,17 +144,19 @@ module.exports = {
             // Check if confirmed or not?
             if (confirmation.customId === 'confirm') {
 
-                await confirmation.deferUpdate();
-                const result = await transferItems(interaction.user, guildMember, item.id, qty);
-                if (result.error) {
-                    await confirmation.editReply({
-                        embeds: [await embed("Give", result.error, null, null)],
-                        components: []
-                    });
-                    return;
+                // Get the item
+                let itemReceive;
+                if (id === null) {
+                    itemReceive = await queryItemName(interaction.options.getString("name"), guildMember);
+                } else {
+                    itemReceive = await queryItem(interaction.options.getInteger("id"), guildMember);
                 }
-                itemList = result.source;
-                const itemReceive = result.destination;
+
+                // Perform action
+                itemReceive.value += qty;
+                itemList.value -= qty;
+                await itemReceive.save();
+                await itemList.save();
 
                 // Build message
                 let msg = `Gave ${guildMember.username} ${(await abbrevBalance(qty)).displayValue} ${item.name}(s).\nYour new balance: ${(await abbrevBalance(itemList.value)).displayValue} ${item.name}(s).\nTheir new balance: ${(await abbrevBalance(itemReceive.value)).displayValue} ${item.name}(s).`;
@@ -167,14 +169,14 @@ module.exports = {
 
                 // Send message + dmNotify
                 userEmbed = await embed("Give", msg, null, null);
-                await confirmation.editReply({
+                await confirmation.update({
                     embeds: [userEmbed],
                     components: [],
                     withResponse: true,
                 });
-                const notification = await dmNotify(guildMember, `${interaction.user.displayName} has sent you ${(await abbrevBalance(qty)).displayValue} ${item.name}(s) in the channel ${response.resource.message.url}!\nYour new balance: ${(await abbrevBalance(itemReceive.value)).displayValue} ${item.name}(s).`, null, null)
-                if (notification !== 0 && notification?.code !== 50007) {
-                    console.error("Item notification failed:", notification);
+                let result = await dmNotify(guildMember, `${interaction.user.displayName} has sent you ${(await abbrevBalance(qty)).displayValue} ${item.name}(s) in the channel ${response.resource.message.url}!\nYour new balance: ${(await abbrevBalance(itemReceive.value)).displayValue} ${item.name}(s).`, null, null)
+                if (result !== 0 && result.rawError.message != "Cannot send messages to this user") {
+                    throw result;
                 }
             } else if (confirmation.customId === 'cancel') {
 
