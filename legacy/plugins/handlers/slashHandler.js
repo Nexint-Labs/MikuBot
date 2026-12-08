@@ -6,7 +6,19 @@ module.exports = {
 	async execute() {
 		client.on(Events.InteractionCreate, async interaction => {
 			if (interaction.isAutocomplete()) {
-                try { const handler=client.commands.get(interaction.commandName); if(handler?.autocomplete) await handler.autocomplete(interaction); else await interaction.respond([]); } catch(error){console.error(error);if(!interaction.responded)await interaction.respond([]).catch(()=>{});}
+                try {
+                    const handler = client.commands.get(interaction.commandName);
+                    if (handler?.autocomplete) {
+                        await handler.autocomplete(interaction);
+                    } else {
+                        await interaction.respond([]);
+                    }
+                } catch (error) {
+                    console.error("Autocomplete failed:", error);
+                    if (!interaction.responded) {
+                        await interaction.respond([]).catch(() => {});
+                    }
+                }
                 return;
             }
             if (!interaction.isChatInputCommand() && !interaction.isContextMenuCommand()) return;
@@ -38,14 +50,16 @@ module.exports = {
 			}
 
 			timestamps.set(interaction.user.id, now);
-			setTimeout(() => timestamps.delete(interaction.user.id), cooldownAmount);
+			setTimeout(() => timestamps.delete(interaction.user.id), cooldownAmount).unref();
 
 			try {
 				await command.execute(interaction);
 			} catch (error) {
 				try {
-					let userEmbed = await embed("Error", "Something went wrong while trying to process a command! Please check the console logs.\nError: " + error, null, null);
-					if (interaction.replied || interaction.deferred) {
+					let userEmbed = await embed("Error", "Something went wrong while trying to process a command! Please check the console logs.", null, null);
+					if (interaction.deferred && !interaction.replied) {
+						await interaction.editReply({ embeds: [userEmbed], components: [] });
+					} else if (interaction.replied) {
 						await interaction.followUp({ embeds: [userEmbed], flags: MessageFlags.Ephemeral });
 					} else {
 						await interaction.reply({ embeds: [userEmbed], flags: MessageFlags.Ephemeral });

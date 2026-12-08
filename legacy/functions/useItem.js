@@ -1,25 +1,32 @@
 const { convItem, consumeItem } = require("./currency.js");
 const { embed } = require("./embed.js");
-const { openLootBox } = require("./lootBox.js");
 const { addCommandsUsed } = require("./usageData.js");
 const { optOutIntChk } = require("./optOutIntChk.js");
 
 const useItem = async function (itemList, interaction, qty, confirmation, guildMember) {
     const item = await convItem(itemList.name);
-    if (guildMember.id !== interaction.user.id || await optOutIntChk(guildMember) === -1 || !item || !item.effects.consumable || !Number.isSafeInteger(qty) || qty < 1 || ((item.id === 200 || item.id === 201) && qty > 1000000)) {
-        await confirmation.update({content: "Invalid item or quantity (lootboxes limited to 1 million).", embeds: [], components: []});
+    const invalid = !item?.effects?.consumable || !Number.isSafeInteger(qty) || qty < 1;
+    const tooManyBoxes = item && (item.id === 200 || item.id === 201) && qty > 1000000;
+
+    if (guildMember.id !== interaction.user.id || await optOutIntChk(guildMember) === -1 || invalid || tooManyBoxes) {
+        const message = await embed("Use Item", "Invalid item or quantity (lootboxes limited to 1 million).", null, null);
+        await confirmation.update({ embeds: [message], components: [] });
         return;
     }
+
     await confirmation.deferUpdate();
-    let rewards;
-    if (item.id === 200 || item.id === 201) rewards = await openLootBox(String(item.id), qty);
-    const result = await consumeItem(guildMember, item.id, qty, rewards);
+    const result = await consumeItem(guildMember, item.id, qty);
     if (!result) {
-        await confirmation.editReply({content: "Insufficient items.", embeds: [], components: []});
+        const message = await embed("Use Item", "Insufficient items.", null, null);
+        await confirmation.editReply({ embeds: [message], components: [] });
         return;
     }
-    const msg = "Used " + qty.toLocaleString() + " " + item.name + ".\n" + result.message + "\nRemaining: " + result.remaining.toLocaleString();
-    await confirmation.editReply({content: "", embeds: [await embed("Item used!", msg, null, null)], components: []});
+
+    const description = "Used " + qty.toLocaleString() + " " + item.name + ".\n" + result.message +
+        "\nRemaining: " + result.remaining.toLocaleString();
+    const message = await embed("Item used!", description.slice(0, 4096), null, null);
+    await confirmation.editReply({ embeds: [message], components: [] });
     await addCommandsUsed(interaction.user);
 };
-module.exports = {useItem};
+
+module.exports = { useItem };
