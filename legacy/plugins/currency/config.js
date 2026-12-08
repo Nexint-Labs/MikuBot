@@ -1,3 +1,4 @@
+const { devMode } = require("../../config.js");
 // config file for currency
 
 module.exports = {
@@ -319,6 +320,15 @@ module.exports = {
             promo: 1,
             promoAmount: 0,
             chance: 1
+        },
+        {
+            name: "Money Printer (Dev Mode)",
+            credit: "Nexint",
+            wage: 1000000000,
+            maxDays: 2147483648,
+            promo: 1,
+            promoAmount: 1000000000,
+            chance: devMode ? 1000000 : 0
         },
     ],
     items: [

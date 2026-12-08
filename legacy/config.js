@@ -26,7 +26,7 @@ module.exports = {
     ],
 
     // Developer mode stuff for the economy system. Can be hooked into by other currency plugins.
-    devMode: false,
+    devMode: true,
     devMultiplier: 1,
     prodMultiplier: 1,
     devMsg: "This bot is running in dev mode. Developer functions are enabled.",
