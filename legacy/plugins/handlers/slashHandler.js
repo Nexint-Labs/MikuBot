@@ -53,9 +53,7 @@ module.exports = {
 					console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An error happened while processing a command!`);
 					console.error(error);
 				}
-				catch (error) {
-					throw (error);
-				}
+				catch (replyError) { console.error(replyError); }
 			}
 		});
 	}
