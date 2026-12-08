@@ -5,7 +5,11 @@ const { client } = require('../../bot.js');
 module.exports = {
 	async execute() {
 		client.on(Events.InteractionCreate, async interaction => {
-			if (!interaction.isChatInputCommand() && !interaction.isContextMenuCommand()) return;
+			if (interaction.isAutocomplete()) {
+                try { const handler=client.commands.get(interaction.commandName); if(handler?.autocomplete) await handler.autocomplete(interaction); else await interaction.respond([]); } catch(error){console.error(error);if(!interaction.responded)await interaction.respond([]).catch(()=>{});}
+                return;
+            }
+            if (!interaction.isChatInputCommand() && !interaction.isContextMenuCommand()) return;
 			const command = client.commands.get(interaction.commandName);
 
 			if (!command) {
