@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, workCheck, expGain, updateMulti } = require('../../functions/currency.js');
+const { workForCoins, expGain } = require('../../functions/currency.js');
 const { embed } = require('../../functions/embed.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { dmNotify } = require('../../functions/notify.js');
@@ -42,65 +42,20 @@ module.exports = {
 		}
 
 		// load balance numbers
-		let balanceUser = await balanceCheck(guildMember);
-		let workUser = await workCheck(guildMember);
-		balanceUser.multiplier = await updateMulti(guildMember);
+		const result = await workForCoins(guildMember);
+        if (result.error) {
+            let message = "You do not have a job. Please apply for one with /apply!";
+            if (result.error === "expired") {
+                message = "You have been fired. Please apply for a new job with /apply!";
+            }
+            await interaction.editReply({ embeds: [await embed("Work", message, null, null)] });
+            return;
+        }
+        const { balanceUser, workUser, raise } = result;
+        let addedCoins = result.addedCoins;
+        let level = await expGain(guildMember);
 
-		// check if a person has a job
-		if (!jobs[workUser.jobId]) {
-			let userEmbed = await embed("Work", "You do not have a job. Please apply for one with /apply!", null, null);
-			await interaction.editReply({
-				embeds: [userEmbed]
-			});
-			return;
-		}
-
-		// automatically fire someone if it's been too long
-		if (Math.floor(Date.now() / 1000) - Number(workUser.lastWorked) >= jobs[workUser.jobId].maxDays * 24 * 60 * 60) {
-			workUser.jobId = -1;
-			workUser.lastWorked = 0;
-			workUser.wage = 0;
-			await workUser.save();
-			let userEmbed = await embed("Work", "You have been fired. Please apply for a new job with /apply!", null, null);
-			await interaction.editReply({
-				embeds: [userEmbed]
-			});
-			let result = await dmNotify(guildMember, `You have now been fired in the channel ${response.resource.message.url}!`, null, null);
-			if (result !== 0 && result.rawError.message != "Cannot send messages to this user") {
-				throw result;
-			}
-			return;
-		}
-
-		let rng = Math.random(); // self explanatory code
-		workUser.workCount += 1;
-		let addedCoins = workUser.wage * (0.8 + (rng * 0.4));
-
-		// check if promotion is necessary
-		if (workUser.workCount % jobs[workUser.jobId].promo == 0) {
-			workUser.wage += Math.round(jobs[workUser.jobId].promoAmount * (0.9 + (rng / 5)));
-		}
-		if (devMode) {
-			addedCoins *= devMultiplier // conversion factor (how much more money it makes)
-		} else {
-			addedCoins *= prodMultiplier // conversion factor (how much more money it makes) - production setting
-		}
-		if (balanceUser.multiplier !== null) {
-			addedCoins *= balanceUser.multiplier
-		} else {
-			balanceUser.multiplier = 1;
-		}
-
-		// Update values
-		workUser.lastWorked = Math.floor(Date.now() / 1000);
-		addedCoins = Math.max(-balanceUser.value, Math.round(addedCoins));
-		balanceUser.value += addedCoins;
-		let level = await expGain(guildMember);
-
-		// Save values
-		await balanceUser.save();
-		await workUser.save();
-		addedCoins = await abbrevBalance(addedCoins);
+        addedCoins = await abbrevBalance(addedCoins);
 		let newCoinAmt = await abbrevBalance(balanceUser.value);
 
 		// shortened numbers or not
@@ -113,13 +68,13 @@ module.exports = {
 			let msg;
 			if (shortened) {
 				msg = `You decided to work at your job and got ${addedCoins.displayValue} coins.\nYour updated balance: ${newCoinAmt.displayValue} coins.`;
-				if (workUser.workCount % jobs[workUser.jobId].promo == 0) {
-					msg += `\n-# You got a raise from working so hard! Your salary has increased by ${(await abbrevBalance(Math.round(jobs[workUser.jobId].promoAmount * (0.9 + (rng / 5))))).displayValue} coins.`
+				if (raise !== 0) {
+					msg += `\n-# Your salary changed by ${(await abbrevBalance(raise)).displayValue} coins.`
 				}
 			} else {
 				msg = `You decided to work at your job and got ${addedCoins.value} coins.\nYour updated balance: ${newCoinAmt.value} coins.`;
-				if (workUser.workCount % jobs[workUser.jobId].promo == 0) {
-					msg += `\n-# You got a raise from working so hard! Your salary has increased by ${(await abbrevBalance(Math.round(jobs[workUser.jobId].promoAmount * (0.9 + (rng / 5))))).value} coins.`
+				if (raise !== 0) {
+					msg += `\n-# Your salary changed by ${(await abbrevBalance(raise)).value} coins.`
 				}
 			}
 			if (level > 0) {
@@ -217,7 +172,7 @@ module.exports = {
 			}
 		}
 
-		if (workUser.workCount % jobs[workUser.jobId].promo == 0) {
+		if (raise !== 0) {
 			await dmNotify(guildMember, `You have been promoted at your job in the channel ${response.resource.message.url}!\nNew Salary: ${(await abbrevBalance(workUser.wage)).displayValue} coins.`, null, null);
 		}
 

@@ -104,6 +104,10 @@ Input: array of items and chances
 Output: One item
 */
 const openLootBox = async function (id, qty) {
+    if (!Number.isSafeInteger(qty) || qty < 1 || qty > 1000000) {
+        throw new Error('Invalid lootbox quantity.');
+    }
+    id = String(id);
     let schema;
     switch (id) {
         case "200":
@@ -115,8 +119,12 @@ const openLootBox = async function (id, qty) {
             break;
     }
 
+    if (!schema) {
+        throw new Error('Unknown lootbox.');
+    }
+
     // tally up all the chances
-    chance = 0;
+    let chance = 0;
     for (let i = 0; i < schema.length; i++) {
         chance += schema[i].chance
     }
@@ -162,6 +170,7 @@ const openLootBox = async function (id, qty) {
 }
 
 const getLootBox = async function (id) {
+    id = Number(id);
     let schema;
     switch (id) {
         case 200:
@@ -173,8 +182,12 @@ const getLootBox = async function (id) {
             break;
     }
 
+    if (!schema) {
+        throw new Error('Unknown lootbox.');
+    }
+
     // tally up all the chances
-    chance = 0;
+    let chance = 0;
     for (let i = 0; i < schema.length; i++) {
         chance += schema[i].chance
     }
