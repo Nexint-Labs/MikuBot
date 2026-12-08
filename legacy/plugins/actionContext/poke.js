@@ -1,3 +1,4 @@
+const { gainAction } = require("../../functions/actionCounter.js");
 const Sequelize = require('sequelize');
 const { ContextMenuCommandBuilder, MessageFlags } = require('discord.js');
 const { klipyKey } = require('../../config.js');
@@ -71,29 +72,11 @@ module.exports = {
 		// What should the description be?
 		let description = `One of you has opted out of data collection.\n-# Via Klipy API.`;
 		if (!optedOut) {
-			findPokes = await poke.findOne({
-				where: {
-					userId: interaction.user.id,
-					pokeId: interaction.targetMessage.author.id
-				}
-			});
-			if (findPokes === null) {
-				await poke.create({
-					userId: interaction.user.id,
-					pokeId: interaction.targetMessage.author.id,
-					value: 1
-				});
-				findPokes = await poke.findOne({
-					where: {
-						userId: interaction.user.id,
-						pokeId: interaction.targetMessage.author.id
-					}
-				});
-			} else {
-				findPokes.value += 1;
-				await findPokes.save();
-			}
-			description = `${interaction.user.displayName} has poked ${interaction.targetMessage.author.displayName} ${findPokes.value} time(s)! ༼ つ ◕_◕ ༽つ\n-# Via Klipy API.`;
+            findPokes = await gainAction(poke, {
+                userId: interaction.user.id,
+                pokeId: interaction.targetMessage.author.id
+            });
+            description = `${interaction.user.displayName} has poked ${interaction.targetMessage.author.displayName} ${findPokes.value} time(s)! ༼ つ ◕_◕ ༽つ\n-# Via Klipy API.`;
 		}
 
 		// Title?

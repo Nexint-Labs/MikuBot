@@ -1,3 +1,4 @@
+const { gainAction } = require("../../functions/actionCounter.js");
 const Sequelize = require('sequelize');
 const { dmNotify } = require('../../functions/notify.js');
 const { SlashCommandBuilder, MessageFlags, InteractionContextType } = require('discord.js');
@@ -102,29 +103,11 @@ module.exports = {
 		// What should the description be?
 		let description = `One of you has opted out of data collection.\n-# Via Klipy API.`;
 		if (!optedOut) {
-			findPunch = await punch.findOne({
-				where: {
-					userId: interaction.user.id,
-					punchId: interaction.options.getUser("user").id
-				}
-			});
-			if (findPunch === null) {
-				await punch.create({
-					userId: interaction.user.id,
-					punchId: interaction.options.getUser("user").id,
-					value: 1
-				});
-				findPunch = await punch.findOne({
-					where: {
-						userId: interaction.user.id,
-						punchId: interaction.options.getUser("user").id
-					}
-				});
-			} else {
-				findPunch.value += 1;
-				await findPunch.save();
-			}
-			description = `${interaction.user.displayName} has punched ${interaction.options.getUser("user").displayName} ${findPunch.value} time(s)...\n-# Via Klipy API.`;
+            findPunch = await gainAction(punch, {
+                userId: interaction.user.id,
+                punchId: interaction.options.getUser("user").id
+            });
+            description = `${interaction.user.displayName} has punched ${interaction.options.getUser("user").displayName} ${findPunch.value} time(s)...\n-# Via Klipy API.`;
 		}
 
 		// Title?
