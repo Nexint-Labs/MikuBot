@@ -44,10 +44,10 @@ module.exports = {
 		// load balance numbers
 		let balanceUser = await balanceCheck(guildMember);
 		let workUser = await workCheck(guildMember);
-		await updateMulti(guildMember);
+		balanceUser.multiplier = await updateMulti(guildMember);
 
 		// check if a person has a job
-		if (workUser.jobId == -1) {
+		if (!jobs[workUser.jobId]) {
 			let userEmbed = await embed("Work", "You do not have a job. Please apply for one with /apply!", null, null);
 			await interaction.editReply({
 				embeds: [userEmbed]
@@ -74,7 +74,7 @@ module.exports = {
 
 		let rng = Math.random(); // self explanatory code
 		workUser.workCount += 1;
-		let addedCoins = workUser.wage * (0.9 + (rng / 5));
+		let addedCoins = workUser.wage * (0.8 + (rng * 0.4));
 
 		// check if promotion is necessary
 		if (workUser.workCount % jobs[workUser.jobId].promo == 0) {
@@ -93,6 +93,7 @@ module.exports = {
 
 		// Update values
 		workUser.lastWorked = Math.floor(Date.now() / 1000);
+		addedCoins = Math.max(-balanceUser.value, Math.round(addedCoins));
 		balanceUser.value += addedCoins;
 		let level = await expGain(guildMember);
 

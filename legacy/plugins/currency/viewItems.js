@@ -84,7 +84,7 @@ module.exports = {
         }
 
         let page = 1; // item page count
-        let maxPage = Math.ceil(itemList.length / itemListLength);
+        let maxPage = Math.max(1, Math.ceil(itemList.length / itemListLength));
 
         // shortened?
         let shortened = interaction.options.getBoolean("short");
@@ -243,7 +243,7 @@ module.exports = {
                 }
 
                 if (confirmation.customId == "use") {
-                    if (itemList[page - 1].value > 0) {
+                    if (itemList[page - 1] && qty > 0 && itemList[page - 1].value >= qty) {
                         let item = await convItem(itemList[page - 1].name);
                         if (item.effects.consumable) {
                             userEmbed = await embed("Inventory", "Are you sure you want to use / eat this item?", null, null);

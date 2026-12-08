@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, expGain } = require('../../functions/currency.js');
+const { balanceCheck, expGain, updateMulti } = require('../../functions/currency.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { embed } = require('../../functions/embed.js');
@@ -44,6 +44,7 @@ module.exports = {
 
 		// balance check
 		let balanceUser = await balanceCheck(guildMember);
+            balanceUser.multiplier = await updateMulti(guildMember);
 		let rng = Math.random();
 		let addedCoins;
 		if (rng < 0.1) {

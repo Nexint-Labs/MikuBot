@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck } = require('../../functions/currency.js');
+const { balanceCheck, queryMulti, updateMulti } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { addCommandsUsed } = require('../../functions/usageData.js');
 const { devMode, devMsg, devGuild } = require('../../config.js');
@@ -49,8 +49,16 @@ module.exports = {
 			return;
 		}
 		let balanceUser = await balanceCheck(guildMember);
-		balanceUser.multiplier = interaction.options.getNumber("multiplier");
-		await balanceUser.save();
+		const amount = interaction.options.getNumber("multiplier");
+        if (!Number.isFinite(amount) || amount <= 0) {
+            await interaction.editReply({content: "Multiplier must be positive."});
+            return;
+        }
+        const row = await queryMulti(guildMember, "manual", amount, "manual", null);
+        row.value = 1;
+        row.expire = null;
+        await row.save();
+        balanceUser.multiplier = await updateMulti(guildMember);
 		let multiplier = await abbrevBalance(balanceUser.multiplier);
 		let msg = `Set ${balanceUser.name}'s multiplier to ${multiplier.displayValue}.`;
 		if (guildMember.id == interaction.user.id) {

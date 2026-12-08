@@ -4,7 +4,7 @@ const { queryItem, convItem, convNameToID } = require('../../functions/currency.
 const { queryUser } = require('../../functions/usageData.js');
 const { getUser } = require('../../functions/shardInfo.js');
 const { embed, embedPlusDesc } = require('../../functions/embed.js');
-const { balanceCheck, bankCheck, miscCheck, workCheck } = require('../../functions/currency.js');
+const { balanceCheck, bankCheck, miscCheck, workCheck, updateMulti } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { jobs } = require('./config.js')
 const { devMode, devMsg } = require('../../config.js');
@@ -81,6 +81,7 @@ module.exports = {
 		// check for balances
 		const embedBuild = async function () {
 			let balanceUser = await balanceCheck(guildMember);
+            balanceUser.multiplier = await updateMulti(guildMember);
 			let bankBalanceUser = await abbrevBalance((await bankCheck(guildMember)).value);
 			let miscUser = await miscCheck(guildMember);
 			let balanceUser2 = await abbrevBalance(balanceUser.value);

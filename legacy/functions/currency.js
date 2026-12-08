@@ -156,7 +156,7 @@ const queryMulti = async function (guildMember, name, multiplier, findName, expi
         })
         multiUser = await multi.findOne({
             where: {
-                userId: guildMember.id
+                userId: guildMember.id, name: findName
             }
         })
     }
@@ -167,26 +167,62 @@ const queryMulti = async function (guildMember, name, multiplier, findName, expi
     return multiUser
 }
 
-const updateMulti = async function (guildMember) {
-
-    let multiUser = await multi.findAll({
-        where: {
-            userId: guildMember.id,
-        }
-    })
+const updateMulti = async function (guildMember, transaction) {
+    const rows = await multi.findAll({where: {userId: guildMember.id}, transaction});
     let multiplier = 1;
-    for (let i = 0; i < multiUser.length; i++) {
-        if (multiUser[i].expire !== undefined && multiUser[i].expire < Date.now()) {
-            multiplier *= multiUser[i].multi;
+    for (const row of rows) {
+        if (row.expire != null && row.expire <= Date.now()) {
+            await row.destroy({transaction});
+        } else if (row.value > 0 && Number.isFinite(row.multi) && row.multi > 0) {
+            multiplier *= row.multi;
         }
     }
-    let balanceUser = await balanceCheck(guildMember);
-    if (Number.isNaN(multiplier)) {
-        multiplier = 1;
-    }
-    balanceUser.multiplier = multiplier;
-    await balanceUser.save();
+    if (!Number.isFinite(multiplier)) throw new Error("Invalid multiplier");
+    const user = await balance.findOne({where: {userId: guildMember.id}, transaction});
+    if (user) await user.update({multiplier}, {transaction});
     return multiplier;
+}
+
+const consumeItem = async function (guildMember, id, qty, rewards) {
+    const item = await convItem(id);
+    if (!item || !item.effects.consumable || !Number.isSafeInteger(qty) || qty < 1 || qty > 1000000) throw new Error("Invalid item or quantity");
+    await balanceCheck(guildMember);
+    if (item.id === 3) await bankCheck(guildMember);
+    return currency.transaction({type: Sequelize.Transaction.TYPES.IMMEDIATE}, async transaction => {
+        const where = {userId: guildMember.id, name: String(id)};
+        const row = await itemsdb.findOne({where, transaction});
+        if (!row || row.value < qty) return null;
+        await row.decrement("value", {by: qty, transaction});
+        let message = "";
+        const effect = item.effects.multiplier;
+        if (effect) {
+            let boost = await multi.findOne({where: {userId: guildMember.id, name: effect.name}, transaction});
+            const now = Date.now();
+            let expire = now + effect.duration * qty;
+            if (boost && boost.expire > now) expire = boost.expire + effect.duration * qty;
+            if (!Number.isSafeInteger(expire)) throw new Error("Invalid expiry");
+            if (boost) await boost.update({value: 1, multi: effect.value, expire}, {transaction});
+            else await multi.create({userId: guildMember.id, name: effect.name, value: 1, multi: effect.value, expire}, {transaction});
+            const total = await updateMulti(guildMember, transaction);
+            message = "Multiplier: " + total.toFixed(4) + "x. " + effect.name + " expires <t:" + Math.floor(expire / 1000) + ":R>.";
+        } else if (item.id === 3) {
+            const account = await bank.findOne({where: {userId: guildMember.id}, transaction});
+            const gain = Math.round(500000 * (0.9 + Math.random() / 5) * qty);
+            await account.increment("maxValue", {by: gain, transaction});
+            message = "Bank capacity increased by " + gain.toLocaleString() + ".";
+        } else if (item.id === 200 || item.id === 201) {
+            if (!rewards) throw new Error("Missing lootbox rewards");
+            for (let i = 0; i < rewards.ids.length; i++) {
+                const reward = await convItem(rewards.ids[i]);
+                if (!reward) throw new Error("Unknown reward");
+                const [entry] = await itemsdb.findOrCreate({where: {userId: guildMember.id, name: String(reward.id)}, defaults: {value: 0}, transaction});
+                await entry.increment("value", {by: rewards.qty[i], transaction});
+                message += reward.name + ": " + rewards.qty[i].toLocaleString() + "\n";
+            }
+        }
+        await row.reload({transaction});
+        return {message, remaining: row.value};
+    });
 }
 
 /*
@@ -216,34 +252,21 @@ Input: ID of item, guildMember
 Output: balance function of user if user has enough money, false if user does not have enough money, and undefined if item doesnt exist.
 */
 const buyItem = async function (id, guildMember, qty) {
-
-    // check if item exists
-    let exists = false;
-    let item = 0;
-    for (let i = 0; i < items.length; i++) {
-        if (items[i].id == id) {
-            exists = true;
-            item = i;
-            break;
-        }
-    }
-
-    if (exists) {
-        let user = await balanceCheck(guildMember);
-        if (user.value >= items[item].value * qty) {
-            user.value -= items[item].value * qty;
-            let itemUser = await queryItem(id, guildMember);
-            itemUser.value += qty;
-            await itemUser.save();
-            await user.save();
-            return {
-                user,
-                itemUser,
-            }
-        }
-        return false;
-    }
-    return undefined;
+    const item = await convItem(id);
+    if (!item || !item.available) return undefined;
+    const cost = item.value * qty;
+    if (!Number.isSafeInteger(qty) || qty < 1 || qty > 1000000 || !Number.isSafeInteger(cost) || cost < 0) return false;
+    await balanceCheck(guildMember);
+    return currency.transaction({type: Sequelize.Transaction.TYPES.IMMEDIATE}, async transaction => {
+        const user = await balance.findOne({where: {userId: guildMember.id}, transaction});
+        if (user.value < cost) return false;
+        const [itemUser] = await itemsdb.findOrCreate({where: {userId: guildMember.id, name: String(id)}, defaults: {value: 0}, transaction});
+        await user.decrement("value", {by: cost, transaction});
+        await itemUser.increment("value", {by: qty, transaction});
+        await user.reload({transaction});
+        await itemUser.reload({transaction});
+        return {user, itemUser};
+    });
 }
 
 /*
@@ -563,7 +586,7 @@ const optOutCurrency = async function (interaction) {
         await multi.destroy({ where: { userId: interaction.user.id } })
 
         return true;
-    } catch {
+    } catch (error) {
         console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An error has occured while trying to opt out ${interaction.user}.`);
         console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] Full stack trace:`);
         console.log(error);
@@ -599,6 +622,7 @@ module.exports = {
     queryItemName,
     queryMulti,
     updateMulti,
+    consumeItem,
     optOutCurrency,
     queryBalances,
     queryBanks,
