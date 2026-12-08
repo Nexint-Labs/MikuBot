@@ -52,6 +52,7 @@ module.exports = {
                     { name: 'Wave', value: 'wave' },
                     { name: 'Bonk', value: 'bonk' },
                     { name: 'Squeeze', value: 'squeeze' },
+                    { name: 'Cuddle', value: 'cuddle' },
                 ))
         .addUserOption(option =>
             option
