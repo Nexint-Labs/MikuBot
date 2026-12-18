@@ -33,5 +33,5 @@ The source code for MikuBot (@Miku#0100). Updated occasionally.
 - Klipy key requires an API key from the Klipy API. If this doesn't exist, the bot will still work, but any gif commands will result in errors.
 
 ## Copyright / Bot Issues:
-- This code is open source, usage is governed under my Nex TOS: https://nexint.ca/tos
+- This code is open source, usage is goverened by LICENSE file
 - Built off of OpenBot, another project I own. (https://github.com/Nexints/open-bot)
