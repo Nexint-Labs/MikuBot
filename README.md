@@ -35,3 +35,7 @@ The source code for MikuBot (@Miku#0100). Updated occasionally.
 ## Copyright / Bot Issues:
 - This code is open source, usage is goverened by LICENSE file
 - Built off of OpenBot, another project I own. (https://github.com/Nexints/open-bot)
+
+### AI Disclosure
+
+The vast majority of this codebase was written manually. Limited AI assistance was used for a few minor features and may have been used for compatibility with the Lumina Framework.
